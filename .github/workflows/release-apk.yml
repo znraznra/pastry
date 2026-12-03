@@ -2,6 +2,8 @@ name: Build and Release APK
 
 on:
   push:
+    branches:
+      - "**"
   workflow_dispatch:
 
 permissions:
@@ -29,6 +31,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Prepare Gradle wrapper & keystores
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           if [ ! -f debug.keystore ]; then
@@ -41,11 +47,11 @@ jobs:
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
-          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/upload-key.jks
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > /tmp/upload-key.jks
             echo "KEYSTORE_PATH=/tmp/upload-key.jks" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=${{ secrets.STORE_PASSWORD }}" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
           else
             keytool -genkeypair -v -keystore /tmp/ci-upload-key.jks \
               -storepass ci_pastry_store -alias upload -keypass ci_pastry_key \
@@ -73,6 +79,13 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "release-apks/Pastry-${VERSION_TAG}-release.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "release-apks/Pastry-${VERSION_TAG}-debug.apk"
           (cd release-apks && sha256sum *.apk > SHA256SUMS.txt)
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pastry-apks-${{ steps.pkg.outputs.tag }}
+          path: release-apks/*
+          retention-days: 30
 
       - name: Create GitHub APK Release
         uses: softprops/action-gh-release@v2
