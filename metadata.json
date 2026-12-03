@@ -1,0 +1,6 @@
+{
+  "name": "Pastry!",
+  "description": "Ad-free, offline match-6 patisserie puzzle game with Classic Levels, Endless Mode, Daily Challenge, Recipe Book, and Lucky Wheel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Pastry!</string>
+    <string name="tagline_patisserie">Ad-Free Patisserie Puzzle</string>
+    <string name="mode_classic">Classic Levels</string>
+    <string name="mode_endless">Endless Mode</string>
+    <string name="mode_daily">Daily Challenge</string>
+    <string name="nav_recipes">Recipes</string>
+    <string name="nav_wheel">Lucky Wheel</string>
+    <string name="nav_settings">Settings</string>
+    <string name="booster_hammer">Hammer</string>
+    <string name="booster_shuffle">Shuffle</string>
+    <string name="booster_move">Move</string>
+    <string name="label_coins">Coins</string>
+    <string name="label_score">Score</string>
+    <string name="label_best">Best</string>
+    <string name="label_cakes">Cakes</string>
+    <string name="label_streak">Streak</string>
+    <string name="action_play">Play</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_retry">Try Again</string>
+    <string name="action_next_level">Next Level</string>
+    <string name="action_spin">Spin Wheel</string>
+    <string name="action_back">Back</string>
+    <string name="setting_sound">Sound Effects</string>
+    <string name="setting_music">Background Music</string>
+    <string name="setting_haptics">Haptic Feedback</string>
+    <string name="setting_privacy_note">100% Offline • Zero Ads • Zero Telemetry • Zero Permissions</string>
+</resources>
