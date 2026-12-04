@@ -11,12 +11,21 @@ import kotlin.random.Random
 object Match6SortEngine {
 
     private val orthogonalOffsets = arrayOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+    private val diagonalOffsets = arrayOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+    private val allNeighborOffsets = orthogonalOffsets + diagonalOffsets
 
-    fun orthogonalNeighbors(cellIndex: Int, rows: Int, cols: Int): List<Int> {
+    /**
+     * Returns all adjacent cell indices on the board:
+     * - Horizontal & Vertical (orthogonal)
+     * - Diagonal & L-shape steps (dr=±1, dc=±1)
+     *
+     * Orthogonal offsets are listed first so direct edge neighbors are evaluated with natural priority.
+     */
+    fun boardNeighbors(cellIndex: Int, rows: Int, cols: Int): List<Int> {
         val r = cellIndex / cols
         val c = cellIndex % cols
-        return buildList(4) {
-            for ((dr, dc) in orthogonalOffsets) {
+        return buildList(8) {
+            for ((dr, dc) in allNeighborOffsets) {
                 val nr = r + dr
                 val nc = c + dc
                 if (nr in 0 until rows && nc in 0 until cols) {
@@ -27,8 +36,16 @@ object Match6SortEngine {
     }
 
     /**
-     * Resolves all cascading orthogonal merges starting from [triggerCells].
-     * Produces animation waves so UI can smoothly fly slices and celebrate 6-slice cakes.
+     * Backward-compatible alias for existing call sites.
+     * Evaluates all 8 adjacent directions (horizontal, vertical, and diagonal/L).
+     */
+    fun orthogonalNeighbors(cellIndex: Int, rows: Int, cols: Int): List<Int> =
+        boardNeighbors(cellIndex, rows, cols)
+
+    /**
+     * Resolves all cascading merges across horizontal, vertical, and L/diagonal adjacent plates
+     * starting from [triggerCells]. Produces animation waves so the UI smoothly flies slices
+     * and celebrates complete 6-slice cakes.
      */
     fun resolveCascade(
         initialBoard: List<PlateState?>,
@@ -46,9 +63,11 @@ object Match6SortEngine {
         var comboMultiplier = 1
 
         var guard = 0
-        while (guard < 24) {
+        while (guard < 32) {
             guard++
             val waveTransfers = mutableListOf<SliceTransferAnim>()
+            val waveReceivers = mutableSetOf<Int>()
+            val waveSenders = mutableSetOf<Int>()
             val touchedThisWave = mutableSetOf<Int>()
 
             // Scan focus cells first, then fall back to full board sweep if needed
@@ -56,7 +75,7 @@ object Match6SortEngine {
 
             for (cellA in candidateOrder) {
                 val plateA = working[cellA] ?: continue
-                val neighbors = orthogonalNeighbors(cellA, rows, cols)
+                val neighbors = boardNeighbors(cellA, rows, cols)
                 for (cellB in neighbors) {
                     val currentA = working[cellA] ?: break
                     val currentB = working[cellB] ?: continue
@@ -79,17 +98,15 @@ object Match6SortEngine {
                             countB = countB
                         ) ?: continue
 
+                        // Avoid chaining in the same wave: a cell that already received slices
+                        // should not immediately send in the same wave (it can send in the next wave).
+                        if (senderCell in waveReceivers || receiverCell in waveSenders) continue
+
                         val receiver = working[receiverCell] ?: continue
                         val sender = working[senderCell] ?: continue
-                        val receiverCount = receiver.countOf(flavor)
                         val senderCount = sender.countOf(flavor)
                         val transferAmount = min(receiver.freeSpace, senderCount)
                         if (transferAmount <= 0) continue
-
-                        // Strict consolidation potential guard:
-                        // Guarantees sum-of-squares (Phi) strictly increases on every move,
-                        // mathematically preventing cycles or back-and-forth ping-ponging.
-                        if (receiverCount + transferAmount <= senderCount) continue
 
                         working[receiverCell] = receiver.addSlices(flavor, transferAmount)
                         val updatedSender = sender.removeFlavor(flavor, transferAmount)
@@ -101,6 +118,8 @@ object Match6SortEngine {
                             flavor = flavor,
                             count = transferAmount
                         )
+                        waveReceivers += receiverCell
+                        waveSenders += senderCell
                         touchedThisWave += receiverCell
                         if (working[senderCell] != null) {
                             touchedThisWave += senderCell
@@ -174,18 +193,47 @@ object Match6SortEngine {
         val aPure = plateA.groups.size == 1
         val bPure = plateB.groups.size == 1
 
-        val aPreferred = when {
-            !bCanReceive -> true
-            !aCanReceive -> false
-            aPure && !bPure -> true
-            bPure && !aPure -> false
-            countA != countB -> countA > countB
-            plateA.groups.size != plateB.groups.size -> plateA.groups.size < plateB.groups.size
-            plateA.totalSlices != plateB.totalSlices -> plateA.totalSlices > plateB.totalSlices
-            else -> cellA < cellB
+        val aShouldReceive = when {
+            // Case 1: Plate A has strictly more slices of this flavor than Plate B
+            countA > countB -> {
+                if (aCanReceive) {
+                    true
+                } else if (bCanReceive && !aPure && plateB.freeSpace >= countA) {
+                    // Plate A is mixed and blocked; Plate B has enough capacity to evacuate all slices
+                    false
+                } else {
+                    return null
+                }
+            }
+
+            // Case 2: Plate B has strictly more slices of this flavor than Plate A
+            countB > countA -> {
+                if (bCanReceive) {
+                    false
+                } else if (aCanReceive && !bPure && plateA.freeSpace >= countB) {
+                    // Plate B is mixed and blocked; Plate A has enough capacity to evacuate all slices
+                    true
+                } else {
+                    return null
+                }
+            }
+
+            // Case 3: Both plates have the exact same count of this flavor
+            else -> {
+                when {
+                    !bCanReceive -> true
+                    !aCanReceive -> false
+                    aPure && !bPure -> true
+                    bPure && !aPure -> false
+                    plateA.groups.size != plateB.groups.size -> plateA.groups.size < plateB.groups.size
+                    plateA.freeSpace != plateB.freeSpace -> plateA.freeSpace > plateB.freeSpace
+                    plateA.totalSlices != plateB.totalSlices -> plateA.totalSlices > plateB.totalSlices
+                    else -> cellA < cellB
+                }
+            }
         }
 
-        return if (aPreferred) cellA to cellB else cellB to cellA
+        return if (aShouldReceive) cellA to cellB else cellB to cellA
     }
 
     fun isOutOfSpace(board: List<PlateState?>, dock: List<PlateState?>): Boolean {

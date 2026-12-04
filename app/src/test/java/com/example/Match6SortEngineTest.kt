@@ -134,4 +134,77 @@ class Match6SortEngineTest {
         assertTrue(stage1 != stage2)
         assertEquals(com.example.game.TableTheme.BERRY_CREAM, pinned)
     }
+
+    @Test
+    fun diagonalOrLStepNeighborsMergeSuccessfully() {
+        // Simulates the exact layout from reference image:
+        // 3x3 or 4x3 grid where plate at (1, 0) and plate at (2, 1) are in an L / diagonal relationship
+        val rows = 4
+        val cols = 3
+        val board = MutableList<PlateState?>(rows * cols) { null }
+
+        // Cell (1, 0) = index 1 * 3 + 0 = 3 with 2 Watermelon slices
+        board[3] = PlateState.fromMap(mapOf(CakeFlavor.RED_VELVET to 2))
+        // Cell (2, 1) = index 2 * 3 + 1 = 7 with 4 Watermelon slices
+        board[7] = PlateState.fromMap(mapOf(CakeFlavor.RED_VELVET to 4))
+
+        val result = Match6SortEngine.resolveCascade(
+            initialBoard = board,
+            rows = rows,
+            cols = cols,
+            triggerCells = setOf(7)
+        )
+
+        assertEquals("Should complete 1 cake across the diagonal/L neighbor pair", 1, result.totalCakesCompleted)
+        assertNull("Sender plate at cell 3 should be empty after transferring", result.finalBoard[3])
+        assertNull("Receiver plate at cell 7 should complete and clear", result.finalBoard[7])
+    }
+
+    @Test
+    fun lShapeCornerMergeConsolidatesMatchingPlates() {
+        // Three plates forming an L shape at (0, 0), (0, 1), and (1, 0)
+        val rows = 4
+        val cols = 4
+        val board = MutableList<PlateState?>(rows * cols) { null }
+
+        board[0] = PlateState.fromMap(mapOf(CakeFlavor.STRAWBERRY_SHORTCAKE to 2)) // (0, 0)
+        board[1] = PlateState.fromMap(mapOf(CakeFlavor.STRAWBERRY_SHORTCAKE to 2)) // (0, 1)
+        board[4] = PlateState.fromMap(mapOf(CakeFlavor.STRAWBERRY_SHORTCAKE to 2)) // (1, 0)
+
+        val result = Match6SortEngine.resolveCascade(
+            initialBoard = board,
+            rows = rows,
+            cols = cols,
+            triggerCells = setOf(0)
+        )
+
+        assertEquals("Should consolidate all 3 plates in the L-formation into 1 complete cake", 1, result.totalCakesCompleted)
+        assertNull(result.finalBoard[0])
+        assertNull(result.finalBoard[1])
+        assertNull(result.finalBoard[4])
+    }
+
+    @Test
+    fun consolidationTransfersSlicesIntoDominantPlateConsistently() {
+        // Plate A has 3 slices, Plate B has 2 slices and 1 other slice.
+        // Plate A should receive 2 slices to reach 5 slices.
+        val rows = 3
+        val cols = 3
+        val board = MutableList<PlateState?>(rows * cols) { null }
+
+        board[0] = PlateState.fromMap(mapOf(CakeFlavor.MATCHA_CREAM to 3)) // free space = 3
+        board[1] = PlateState.fromMap(mapOf(CakeFlavor.MATCHA_CREAM to 2, CakeFlavor.LEMON_TART to 1)) // 2 Matcha
+
+        val result = Match6SortEngine.resolveCascade(
+            initialBoard = board,
+            rows = rows,
+            cols = cols,
+            triggerCells = setOf(1)
+        )
+
+        assertEquals(0, result.totalCakesCompleted) // 5 slices, not yet complete
+        assertEquals(5, result.finalBoard[0]?.countOf(CakeFlavor.MATCHA_CREAM))
+        assertEquals(0, result.finalBoard[1]?.countOf(CakeFlavor.MATCHA_CREAM))
+        assertEquals(1, result.finalBoard[1]?.countOf(CakeFlavor.LEMON_TART))
+    }
 }

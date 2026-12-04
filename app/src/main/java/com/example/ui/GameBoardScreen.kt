@@ -550,13 +550,15 @@ fun GameBoardScreen(
             )
         }
         is GameStatus.OutOfSpace -> {
-            OutOfSpaceDialog(
-                coins = progress.coins,
-                hammerCount = progress.hammerCount,
-                onUseHammer = { onActivateBooster(BoosterType.HAMMER) },
-                onRetry = onRetry,
-                onBackHome = onBack
-            )
+            if (boardState.boosterMode == ActiveBoosterMode.None) {
+                OutOfSpaceDialog(
+                    coins = progress.coins,
+                    hammerCount = progress.hammerCount,
+                    onUseHammer = { onActivateBooster(BoosterType.HAMMER) },
+                    onRetry = onRetry,
+                    onBackHome = onBack
+                )
+            }
         }
         GameStatus.Playing -> Unit
     }

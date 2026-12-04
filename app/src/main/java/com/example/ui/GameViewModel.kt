@@ -203,7 +203,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onBoardCellTapped(cellIndex: Int) {
         val state = _boardState.value
-        if (state.isAnimatingCascade || state.status !is GameStatus.Playing) return
+        if (state.isAnimatingCascade) return
+        if (state.status !is GameStatus.Playing && state.boosterMode == ActiveBoosterMode.None) return
         if (cellIndex !in state.board.indices) return
 
         when (val booster = state.boosterMode) {
