@@ -1,13 +1,18 @@
 package com.example.ui
 
 import android.os.Build
+import kotlinx.coroutines.launch
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -23,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -32,6 +38,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Brush
@@ -58,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -219,7 +228,7 @@ fun GameBoardScreen(
                             .fillMaxSize()
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         // 1. Compact Floating Top HUD over Peach Wall
                         Column(
@@ -346,7 +355,7 @@ fun GameBoardScreen(
                                 is ActiveBoosterMode.RainbowGlazeTarget -> "Tap any plate to apply Wild Rainbow Glaze"
                                 is ActiveBoosterMode.MoveSelectSource -> "Tap a plate on the board to relocate"
                                 is ActiveBoosterMode.MoveSelectDest -> "Now tap an empty well to place it"
-                                ActiveBoosterMode.None -> boardState.lastGainBanner
+                                ActiveBoosterMode.None -> null
                             }
                             AnimatedVisibility(
                                 visible = bannerText != null,
@@ -467,114 +476,151 @@ fun GameBoardScreen(
                                 }
                             )
 
-                            // Compact Glossy Candy Boosters nestled on the foreground amber counter
+                            // Compact Glossy Candy Boosters with Scroll Arrows & Clear Coin Cost Pill
+                            val boosterScrollState = rememberScrollState()
+                            val coroutineScope = rememberCoroutineScope()
+
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                CandyBoosterButton(
-                                    modifier = Modifier
-                                        .width(96.dp)
-                                        .testTag("booster_hammer"),
-                                    icon = Icons.Rounded.Construction,
-                                    label = stringResource(R.string.booster_hammer),
-                                    count = progress.hammerCount,
-                                    costCoins = BoosterType.HAMMER.costCoins,
-                                    active = boardState.boosterMode is ActiveBoosterMode.HammerTarget,
-                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
-                                    containerColor = Color(0xFFE96D82),
-                                    lipColor = Color(0xFFBD4358),
-                                    onClick = { onActivateBooster(BoosterType.HAMMER) }
+                                // Left Scroll Button (<)
+                                CandyCircleIconButton(
+                                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = "Scroll Left",
+                                    containerColor = Color(0xFF8D6E63),
+                                    lipColor = Color(0xFF5D4037),
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            boosterScrollState.animateScrollTo((boosterScrollState.value - 140).coerceAtLeast(0))
+                                        }
+                                    },
+                                    size = 38.dp
                                 )
-                                CandyBoosterButton(
+
+                                Row(
                                     modifier = Modifier
-                                        .width(108.dp)
-                                        .testTag("booster_super_hammer"),
-                                    icon = Icons.Rounded.Build,
-                                    label = stringResource(R.string.booster_super_hammer),
-                                    count = progress.superHammerCount,
-                                    costCoins = BoosterType.SUPER_HAMMER.costCoins,
-                                    active = boardState.boosterMode is ActiveBoosterMode.SuperHammerTarget,
-                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
-                                    containerColor = Color(0xFFD32F2F),
-                                    lipColor = Color(0xFF9A0007),
-                                    onClick = { onActivateBooster(BoosterType.SUPER_HAMMER) }
-                                )
-                                CandyBoosterButton(
-                                    modifier = Modifier
-                                        .width(102.dp)
-                                        .testTag("booster_piping_bag"),
-                                    icon = Icons.Rounded.Brush,
-                                    label = stringResource(R.string.booster_piping_bag),
-                                    count = progress.pipingBagCount,
-                                    costCoins = BoosterType.PIPING_BAG.costCoins,
-                                    active = boardState.boosterMode is ActiveBoosterMode.PipingBagTarget,
-                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null && it.totalSlices < 6 },
-                                    containerColor = Color(0xFF9C27B0),
-                                    lipColor = Color(0xFF6A0080),
-                                    onClick = { onActivateBooster(BoosterType.PIPING_BAG) }
-                                )
-                                CandyBoosterButton(
-                                    modifier = Modifier
-                                        .width(104.dp)
-                                        .testTag("booster_oven_blast"),
-                                    icon = Icons.Rounded.LocalFireDepartment,
-                                    label = stringResource(R.string.booster_oven_blast),
-                                    count = progress.ovenBlastCount,
-                                    costCoins = BoosterType.OVEN_BLAST.costCoins,
-                                    active = boardState.boosterMode is ActiveBoosterMode.OvenBlastTarget,
-                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
-                                    containerColor = Color(0xFFF4511E),
-                                    lipColor = Color(0xFFB91400),
-                                    onClick = { onActivateBooster(BoosterType.OVEN_BLAST) }
-                                )
-                                CandyBoosterButton(
-                                    modifier = Modifier
-                                        .width(112.dp)
-                                        .testTag("booster_rainbow_glaze"),
-                                    icon = Icons.Rounded.AutoAwesome,
-                                    label = stringResource(R.string.booster_rainbow_glaze),
-                                    count = progress.rainbowGlazeCount,
-                                    costCoins = BoosterType.RAINBOW_GLAZE.costCoins,
-                                    active = boardState.boosterMode is ActiveBoosterMode.RainbowGlazeTarget,
-                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
-                                    containerColor = Color(0xFF00897B),
-                                    lipColor = Color(0xFF00564D),
-                                    onClick = { onActivateBooster(BoosterType.RAINBOW_GLAZE) }
-                                )
-                                CandyBoosterButton(
-                                    modifier = Modifier
-                                        .width(96.dp)
-                                        .testTag("booster_shuffle"),
-                                    icon = Icons.Rounded.Shuffle,
-                                    label = stringResource(R.string.booster_shuffle),
-                                    count = progress.shuffleCount,
-                                    costCoins = BoosterType.SHUFFLE.costCoins,
-                                    active = false,
-                                    enabled = !boardState.isAnimatingCascade && boardState.dock.any { it != null },
-                                    containerColor = Color(0xFFE79B38),
-                                    lipColor = Color(0xFFB97117),
-                                    onClick = { onActivateBooster(BoosterType.SHUFFLE) }
-                                )
-                                CandyBoosterButton(
-                                    modifier = Modifier
-                                        .width(96.dp)
-                                        .testTag("booster_move"),
-                                    icon = Icons.Rounded.OpenWith,
-                                    label = stringResource(R.string.booster_move),
-                                    count = progress.moveCount,
-                                    costCoins = BoosterType.MOVE_PLATE.costCoins,
-                                    active = boardState.boosterMode is ActiveBoosterMode.MoveSelectSource ||
-                                        boardState.boosterMode is ActiveBoosterMode.MoveSelectDest,
-                                    enabled = !boardState.isAnimatingCascade &&
-                                        boardState.board.any { it != null } &&
-                                        boardState.board.any { it == null },
-                                    containerColor = Color(0xFF5FA6E8),
-                                    lipColor = Color(0xFF3478B8),
-                                    onClick = { onActivateBooster(BoosterType.MOVE_PLATE) }
+                                        .weight(1f)
+                                        .horizontalScroll(boosterScrollState)
+                                        .padding(vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CandyBoosterButton(
+                                        modifier = Modifier
+                                            .width(104.dp)
+                                            .testTag("booster_hammer"),
+                                        icon = Icons.Rounded.Construction,
+                                        label = stringResource(R.string.booster_hammer),
+                                        count = progress.hammerCount,
+                                        costCoins = BoosterType.HAMMER.costCoins,
+                                        active = boardState.boosterMode is ActiveBoosterMode.HammerTarget,
+                                        enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
+                                        containerColor = Color(0xFFE96D82),
+                                        lipColor = Color(0xFFBD4358),
+                                        onClick = { onActivateBooster(BoosterType.HAMMER) }
+                                    )
+                                    CandyBoosterButton(
+                                        modifier = Modifier
+                                            .width(116.dp)
+                                            .testTag("booster_super_hammer"),
+                                        icon = Icons.Rounded.Build,
+                                        label = stringResource(R.string.booster_super_hammer),
+                                        count = progress.superHammerCount,
+                                        costCoins = BoosterType.SUPER_HAMMER.costCoins,
+                                        active = boardState.boosterMode is ActiveBoosterMode.SuperHammerTarget,
+                                        enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
+                                        containerColor = Color(0xFFD32F2F),
+                                        lipColor = Color(0xFF9A0007),
+                                        onClick = { onActivateBooster(BoosterType.SUPER_HAMMER) }
+                                    )
+                                    CandyBoosterButton(
+                                        modifier = Modifier
+                                            .width(110.dp)
+                                            .testTag("booster_piping_bag"),
+                                        icon = Icons.Rounded.Brush,
+                                        label = stringResource(R.string.booster_piping_bag),
+                                        count = progress.pipingBagCount,
+                                        costCoins = BoosterType.PIPING_BAG.costCoins,
+                                        active = boardState.boosterMode is ActiveBoosterMode.PipingBagTarget,
+                                        enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null && it.totalSlices < 6 },
+                                        containerColor = Color(0xFF9C27B0),
+                                        lipColor = Color(0xFF6A0080),
+                                        onClick = { onActivateBooster(BoosterType.PIPING_BAG) }
+                                    )
+                                    CandyBoosterButton(
+                                        modifier = Modifier
+                                            .width(112.dp)
+                                            .testTag("booster_oven_blast"),
+                                        icon = Icons.Rounded.LocalFireDepartment,
+                                        label = stringResource(R.string.booster_oven_blast),
+                                        count = progress.ovenBlastCount,
+                                        costCoins = BoosterType.OVEN_BLAST.costCoins,
+                                        active = boardState.boosterMode is ActiveBoosterMode.OvenBlastTarget,
+                                        enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
+                                        containerColor = Color(0xFFF4511E),
+                                        lipColor = Color(0xFFB91400),
+                                        onClick = { onActivateBooster(BoosterType.OVEN_BLAST) }
+                                    )
+                                    CandyBoosterButton(
+                                        modifier = Modifier
+                                            .width(120.dp)
+                                            .testTag("booster_rainbow_glaze"),
+                                        icon = Icons.Rounded.AutoAwesome,
+                                        label = stringResource(R.string.booster_rainbow_glaze),
+                                        count = progress.rainbowGlazeCount,
+                                        costCoins = BoosterType.RAINBOW_GLAZE.costCoins,
+                                        active = boardState.boosterMode is ActiveBoosterMode.RainbowGlazeTarget,
+                                        enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
+                                        containerColor = Color(0xFF00897B),
+                                        lipColor = Color(0xFF00564D),
+                                        onClick = { onActivateBooster(BoosterType.RAINBOW_GLAZE) }
+                                    )
+                                    CandyBoosterButton(
+                                        modifier = Modifier
+                                            .width(104.dp)
+                                            .testTag("booster_shuffle"),
+                                        icon = Icons.Rounded.Shuffle,
+                                        label = stringResource(R.string.booster_shuffle),
+                                        count = progress.shuffleCount,
+                                        costCoins = BoosterType.SHUFFLE.costCoins,
+                                        active = false,
+                                        enabled = !boardState.isAnimatingCascade && boardState.dock.any { it != null },
+                                        containerColor = Color(0xFFE79B38),
+                                        lipColor = Color(0xFFB97117),
+                                        onClick = { onActivateBooster(BoosterType.SHUFFLE) }
+                                    )
+                                    CandyBoosterButton(
+                                        modifier = Modifier
+                                            .width(104.dp)
+                                            .testTag("booster_move"),
+                                        icon = Icons.Rounded.OpenWith,
+                                        label = stringResource(R.string.booster_move),
+                                        count = progress.moveCount,
+                                        costCoins = BoosterType.MOVE_PLATE.costCoins,
+                                        active = boardState.boosterMode is ActiveBoosterMode.MoveSelectSource ||
+                                            boardState.boosterMode is ActiveBoosterMode.MoveSelectDest,
+                                        enabled = !boardState.isAnimatingCascade &&
+                                            boardState.board.any { it != null } &&
+                                            boardState.board.any { it == null },
+                                        containerColor = Color(0xFF5FA6E8),
+                                        lipColor = Color(0xFF3478B8),
+                                        onClick = { onActivateBooster(BoosterType.MOVE_PLATE) }
+                                    )
+                                }
+
+                                // Right Scroll Button (>)
+                                CandyCircleIconButton(
+                                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = "Scroll Right",
+                                    containerColor = Color(0xFF8D6E63),
+                                    lipColor = Color(0xFF5D4037),
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            boosterScrollState.animateScrollTo((boosterScrollState.value + 140).coerceAtMost(boosterScrollState.maxValue))
+                                        }
+                                    },
+                                    size = 38.dp
                                 )
                             }
                         }
@@ -601,6 +647,61 @@ fun GameBoardScreen(
                             scale = 1.08f,
                             seedSalt = 41 + activeDragIdx
                         )
+                    }
+                }
+            }
+
+            // Concept 3: Whimsical Floating Pastry Chef & Macaron Combo Popup Overlay (Non-intrusive, floating)
+            val currentGainBanner = boardState.lastGainBanner
+            AnimatedVisibility(
+                visible = currentGainBanner != null,
+                enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
+                exit = fadeOut(tween(300)) + scaleOut(targetScale = 0.9f),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 130.dp)
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = Color(0xFFFFF8E1),
+                    contentColor = Color(0xFF5D4037),
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(2.dp, Color(0xFFFFB74D)),
+                    modifier = Modifier.widthIn(max = 320.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFFFCC80),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = Color(0xFFE65100),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Column {
+                            Text(
+                                text = "Patisserie Special!",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFFE65100),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = currentGainBanner.orEmpty(),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color(0xFF3E2723),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -646,38 +747,61 @@ private fun CandyBoosterButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    CandyButton(
-        onClick = onClick,
-        enabled = enabled,
-        containerColor = if (active) Color(0xFF48BC7C) else containerColor,
-        lipColor = if (active) Color(0xFF288E56) else lipColor,
-        cornerRadius = 18.dp,
-        lipHeight = 4.dp,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
+    Box(
         modifier = modifier.height(50.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        CandyButton(
+            onClick = onClick,
+            enabled = enabled,
+            containerColor = if (active) Color(0xFF48BC7C) else containerColor,
+            lipColor = if (active) Color(0xFF288E56) else lipColor,
+            cornerRadius = 18.dp,
+            lipHeight = 4.dp,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxSize()
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = Color.White,
-                modifier = Modifier.size(18.dp)
-            )
-            Column {
-                Text(
-                    text = label,
-                    style = candyTextStyle(MaterialTheme.typography.labelMedium),
-                    color = Color.White
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
                 )
-                Text(
-                    text = if (count > 0) "x$count" else "$costCoins c",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.92f)
-                )
+                Column {
+                    Text(
+                        text = label,
+                        style = candyTextStyle(MaterialTheme.typography.labelSmall),
+                        color = Color.White
+                    )
+                    Text(
+                        text = if (count > 0) "Have: $count" else "Free / Buy",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.9f)
+                    )
+                }
             }
+        }
+
+        // Top-left coin cost badge
+        Surface(
+            shape = CircleShape,
+            color = Color(0xFFFFF176),
+            contentColor = Color(0xFF5D4037),
+            shadowElevation = 3.dp,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .offset(x = 2.dp, y = (-4).dp)
+        ) {
+            Text(
+                text = "$costCoins c",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+            )
         }
     }
 }
