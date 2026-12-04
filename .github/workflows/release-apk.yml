@@ -24,40 +24,42 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK (API 36.1)
+      - name: Cache Android SDK
+        id: cache-android-sdk
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/android-sdk
+          key: android-sdk-linux-13114758-api36.1-bt36.0.0
+
+      - name: Install Android Command-Line Tools & SDK (API 36.1)
         run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_ROOT"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDK_ROOT="${{ runner.temp }}/android-sdk"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
 
-          SDKMANAGER=""
-          for candidate in \
-            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "$SDK_ROOT/cmdline-tools/bin/sdkmanager" \
-            $(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null || true); do
-            if [ -x "$candidate" ]; then
-              SDKMANAGER="$candidate"
-              break
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            CMDLINE_URL="https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip"
+            if ! curl -fsSL "$CMDLINE_URL" -o /tmp/cmdline-tools.zip; then
+              curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
             fi
-          done
-
-          if [ -z "$SDKMANAGER" ]; then
-            mkdir -p "$SDK_ROOT/cmdline-tools"
-            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
-            rm -rf /tmp/cmdline-tools-extract
+            rm -rf /tmp/cmdline-tools-extract "$SDK_ROOT/cmdline-tools/latest"
             unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-extract
-            rm -rf "$SDK_ROOT/cmdline-tools/latest"
             mv /tmp/cmdline-tools-extract/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
             rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-tools-extract
-            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           fi
+
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          chmod +x "$SDKMANAGER"
 
           { yes || true; } | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
             "platform-tools" \
             "platforms;android-36.1" \
             "build-tools;36.0.0"
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -79,11 +81,15 @@ jobs:
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
+
           if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > /tmp/upload-key.jks
+            CLEAN_STORE_PASS="${SECRET_STORE_PASSWORD//$'\r'/}"
+            CLEAN_KEY_PASS="${SECRET_KEY_PASSWORD//$'\r'/}"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > /tmp/upload-key.jks
+            keytool -list -keystore /tmp/upload-key.jks -storepass "$CLEAN_STORE_PASS" >/dev/null
             echo "KEYSTORE_PATH=/tmp/upload-key.jks" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=${SECRET_KEY_PASSWORD:-$SECRET_STORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$CLEAN_STORE_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${CLEAN_KEY_PASS:-$CLEAN_STORE_PASS}" >> "$GITHUB_ENV"
           else
             rm -f /tmp/ci-upload-key.jks
             keytool -genkeypair -v -keystore /tmp/ci-upload-key.jks \
