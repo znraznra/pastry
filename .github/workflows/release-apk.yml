@@ -85,11 +85,26 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             CLEAN_STORE_PASS="${SECRET_STORE_PASSWORD//$'\r'/}"
             CLEAN_KEY_PASS="${SECRET_KEY_PASSWORD//$'\r'/}"
+            EFFECTIVE_KEY_PASS="${CLEAN_KEY_PASS:-$CLEAN_STORE_PASS}"
             printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > /tmp/upload-key.jks
-            keytool -list -keystore /tmp/upload-key.jks -storepass "$CLEAN_STORE_PASS" >/dev/null
+            KEYSTORE_LIST=$(LC_ALL=C keytool -list -keystore /tmp/upload-key.jks -storepass "$CLEAN_STORE_PASS")
+            if ! printf '%s\n' "$KEYSTORE_LIST" | grep -qE '^upload,.*PrivateKeyEntry'; then
+              DETECTED_ALIAS=$(printf '%s\n' "$KEYSTORE_LIST" | awk -F',' '/PrivateKeyEntry/{print $1; exit}')
+              if [ -z "$DETECTED_ALIAS" ]; then
+                echo "Error: No PrivateKeyEntry found in decoded KEYSTORE_BASE64." >&2
+                exit 1
+              fi
+              echo "Mapping keystore key alias to 'upload' for Gradle release signing."
+              keytool -changealias \
+                -alias "$DETECTED_ALIAS" \
+                -destalias "upload" \
+                -keystore /tmp/upload-key.jks \
+                -storepass "$CLEAN_STORE_PASS" \
+                -keypass "$EFFECTIVE_KEY_PASS"
+            fi
             echo "KEYSTORE_PATH=/tmp/upload-key.jks" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=$CLEAN_STORE_PASS" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=${CLEAN_KEY_PASS:-$CLEAN_STORE_PASS}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$EFFECTIVE_KEY_PASS" >> "$GITHUB_ENV"
           else
             rm -f /tmp/ci-upload-key.jks
             keytool -genkeypair -v -keystore /tmp/ci-upload-key.jks \
