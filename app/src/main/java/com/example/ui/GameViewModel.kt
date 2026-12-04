@@ -51,7 +51,8 @@ data class BoardUiState(
     val dailyDateIso: String? = null,
     val lastGainBanner: String? = null,
     val droopCells: Set<Int> = emptySet(),
-    val droopAnimNonce: Long = 0L
+    val droopAnimNonce: Long = 0L,
+    val maxComboLevel: Int = 1
 )
 
 enum class HapticEventType {
@@ -103,14 +104,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var hapticSeq = 0L
 
     val wheelPrizes = listOf(
-        WheelPrize("+40", coins = 40),
+        WheelPrize("+50", coins = 50),
         WheelPrize("Hammer", booster = BoosterType.HAMMER),
-        WheelPrize("+75", coins = 75),
+        WheelPrize("Piping Bag", booster = BoosterType.PIPING_BAG),
         WheelPrize("Shuffle", booster = BoosterType.SHUFFLE),
-        WheelPrize("+120", coins = 120),
+        WheelPrize("Super Hammer", booster = BoosterType.SUPER_HAMMER),
         WheelPrize("Move", booster = BoosterType.MOVE_PLATE),
-        WheelPrize("+30", coins = 30),
-        WheelPrize("+200", coins = 200)
+        WheelPrize("Rainbow Glaze", booster = BoosterType.RAINBOW_GLAZE),
+        WheelPrize("+250", coins = 250)
     )
 
     private val _wheelSpinning = MutableStateFlow(false)
@@ -211,6 +212,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             is ActiveBoosterMode.HammerTarget -> {
                 if (state.board[cellIndex] != null) {
                     executeHammerOnCell(cellIndex)
+                }
+            }
+            is ActiveBoosterMode.SuperHammerTarget -> {
+                if (state.board[cellIndex] != null) {
+                    executeSuperHammerOnCell(cellIndex)
+                }
+            }
+            is ActiveBoosterMode.PipingBagTarget -> {
+                if (state.board[cellIndex] != null) {
+                    executePipingBagOnCell(cellIndex)
+                }
+            }
+            is ActiveBoosterMode.OvenBlastTarget -> {
+                if (state.board[cellIndex] != null) {
+                    executeOvenBlastOnCell(cellIndex)
+                }
+            }
+            is ActiveBoosterMode.RainbowGlazeTarget -> {
+                if (state.board[cellIndex] != null) {
+                    executeRainbowGlazeOnCell(cellIndex)
                 }
             }
             is ActiveBoosterMode.MoveSelectSource -> {
@@ -344,6 +365,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 dockAfterMove
             }
 
+            val updatedMaxCombo = maxOf(latest.maxComboLevel, result.maxCombo)
             val won = latest.mode != GameMode.ENDLESS && newCakes >= latest.targetCakes
             val nextStatus: GameStatus = when {
                 won -> {
@@ -355,8 +377,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         emptySlots >= 3 -> 2
                         else -> 1
                     }
-                    val bonusCoins = if (latest.mode == GameMode.DAILY) 60 else 25 + stars * 10
-                    repository.addCoins(bonusCoins)
+                    val baseCoins = if (latest.mode == GameMode.DAILY) 60 else 25 + stars * 10
+                    val comboBonusCoins = if (updatedMaxCombo > 1) updatedMaxCombo * 10 else 0
+                    val comboBonusScore = if (updatedMaxCombo > 1) updatedMaxCombo * 150 else 0
+                    val totalAwardedCoins = baseCoins + comboBonusCoins
+                    repository.addCoins(totalAwardedCoins)
                     var unlockedFlavor: CakeFlavor? = null
                     if (latest.mode == GameMode.CLASSIC) {
                         unlockedFlavor = repository.advanceClassicLevel(latest.levelNumber + 1)
@@ -366,7 +391,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     repository.clearBoardSnapshot(latest.mode)
                     GameStatus.LevelWon(
                         stars = stars,
-                        bonusCoins = bonusCoins,
+                        bonusCoins = totalAwardedCoins,
+                        maxCombo = updatedMaxCombo,
+                        comboBonusCoins = comboBonusCoins,
+                        comboBonusScore = comboBonusScore,
                         newlyUnlockedFlavor = unlockedFlavor
                     )
                 }
@@ -376,20 +404,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 else -> GameStatus.Playing
             }
 
-            val gainBanner = if (result.totalCakesCompleted > 0) {
+            val gainBanner = if (result.maxCombo > 1) {
+                "🔥 ${result.maxCombo}x COMBO!  •  +${result.totalScoreGained} pts  •  +${result.totalCoinsGained} coins"
+            } else if (result.totalCakesCompleted > 0) {
                 "+${result.totalScoreGained} pts  •  +${result.totalCoinsGained} coins"
             } else null
 
             val updatedState = latest.copy(
                 board = result.finalBoard,
                 dock = finalDock,
-                score = newScore,
+                score = newScore + (if (won && updatedMaxCombo > 1) updatedMaxCombo * 150 else 0),
                 cakesCompleted = newCakes,
                 isAnimatingCascade = false,
                 activeTransfers = emptyList(),
                 activeCompletions = emptyList(),
                 status = nextStatus,
-                lastGainBanner = gainBanner
+                lastGainBanner = gainBanner,
+                maxComboLevel = updatedMaxCombo
             )
             _boardState.value = updatedState
             if (nextStatus is GameStatus.Playing || nextStatus is GameStatus.OutOfSpace) {
@@ -449,6 +480,42 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 _boardState.update { it.copy(boosterMode = nextMode, selectedDockIndex = null) }
             }
+            BoosterType.SUPER_HAMMER -> {
+                if (state.board.none { it != null }) return
+                val nextMode = if (state.boosterMode is ActiveBoosterMode.SuperHammerTarget) {
+                    ActiveBoosterMode.None
+                } else {
+                    ActiveBoosterMode.SuperHammerTarget
+                }
+                _boardState.update { it.copy(boosterMode = nextMode, selectedDockIndex = null) }
+            }
+            BoosterType.PIPING_BAG -> {
+                if (state.board.none { it != null }) return
+                val nextMode = if (state.boosterMode is ActiveBoosterMode.PipingBagTarget) {
+                    ActiveBoosterMode.None
+                } else {
+                    ActiveBoosterMode.PipingBagTarget
+                }
+                _boardState.update { it.copy(boosterMode = nextMode, selectedDockIndex = null) }
+            }
+            BoosterType.OVEN_BLAST -> {
+                if (state.board.none { it != null }) return
+                val nextMode = if (state.boosterMode is ActiveBoosterMode.OvenBlastTarget) {
+                    ActiveBoosterMode.None
+                } else {
+                    ActiveBoosterMode.OvenBlastTarget
+                }
+                _boardState.update { it.copy(boosterMode = nextMode, selectedDockIndex = null) }
+            }
+            BoosterType.RAINBOW_GLAZE -> {
+                if (state.board.none { it != null }) return
+                val nextMode = if (state.boosterMode is ActiveBoosterMode.RainbowGlazeTarget) {
+                    ActiveBoosterMode.None
+                } else {
+                    ActiveBoosterMode.RainbowGlazeTarget
+                }
+                _boardState.update { it.copy(boosterMode = nextMode, selectedDockIndex = null) }
+            }
         }
     }
 
@@ -473,6 +540,145 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
             _boardState.value = updated
             persistSnapshot(updated)
+        }
+    }
+
+    private fun executeSuperHammerOnCell(cellIndex: Int) {
+        viewModelScope.launch {
+            if (!repository.consumeOrBuyBooster(BoosterType.SUPER_HAMMER)) {
+                _boardState.update { it.copy(boosterMode = ActiveBoosterMode.None) }
+                return@launch
+            }
+            soundEngine.playBooster()
+            triggerHaptic(HapticEventType.CAKE_COMPLETE)
+            val state = _boardState.value
+            val rows = state.rows
+            val cols = state.cols
+            val r = cellIndex / cols
+            val c = cellIndex % cols
+            val targetCells = mutableSetOf(cellIndex)
+            for ((dr, dc) in arrayOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+                val nr = r + dr
+                val nc = c + dc
+                if (nr in 0 until rows && nc in 0 until cols) {
+                    targetCells += nr * cols + nc
+                }
+            }
+            val updatedBoard = state.board.toMutableList()
+            var cleared = 0
+            for (idx in targetCells) {
+                if (updatedBoard[idx] != null) {
+                    updatedBoard[idx] = null
+                    cleared++
+                }
+            }
+            val updated = state.copy(
+                board = updatedBoard,
+                boosterMode = ActiveBoosterMode.None,
+                status = GameStatus.Playing,
+                lastGainBanner = "Super Hammer Cleared $cleared Plates!"
+            )
+            _boardState.value = updated
+            persistSnapshot(updated)
+        }
+    }
+
+    private fun executePipingBagOnCell(cellIndex: Int) {
+        viewModelScope.launch {
+            val current = _boardState.value
+            val targetPlate = current.board.getOrNull(cellIndex) ?: return@launch
+            if (!repository.consumeOrBuyBooster(BoosterType.PIPING_BAG)) {
+                _boardState.update { it.copy(boosterMode = ActiveBoosterMode.None) }
+                return@launch
+            }
+            soundEngine.playBooster()
+            triggerHaptic(HapticEventType.CAKE_COMPLETE)
+            val dominantFlavor = targetPlate.groups.maxByOrNull { it.count }?.flavor ?: targetPlate.groups.first().flavor
+            val filledPlate = PlateState.fromMap(mapOf(dominantFlavor to 6))
+            val updatedBoard = current.board.toMutableList().apply {
+                this[cellIndex] = filledPlate
+            }
+            _boardState.update {
+                it.copy(
+                    board = updatedBoard,
+                    boosterMode = ActiveBoosterMode.None,
+                    isAnimatingCascade = true,
+                    status = GameStatus.Playing,
+                    lastGainBanner = "Piped ${dominantFlavor.displayName} to Complete!"
+                )
+            }
+            runCascadeSequence(
+                startingBoard = updatedBoard,
+                triggerCells = setOf(cellIndex),
+                dockAfterMove = current.dock
+            )
+        }
+    }
+
+    private fun executeOvenBlastOnCell(cellIndex: Int) {
+        viewModelScope.launch {
+            if (!repository.consumeOrBuyBooster(BoosterType.OVEN_BLAST)) {
+                _boardState.update { it.copy(boosterMode = ActiveBoosterMode.None) }
+                return@launch
+            }
+            soundEngine.playBooster()
+            triggerHaptic(HapticEventType.CAKE_COMPLETE)
+            val state = _boardState.value
+            val cols = state.cols
+            val r = cellIndex / cols
+            val updatedBoard = state.board.toMutableList()
+            var cleared = 0
+            for (c in 0 until cols) {
+                val idx = r * cols + c
+                if (updatedBoard[idx] != null) {
+                    updatedBoard[idx] = null
+                    cleared++
+                }
+            }
+            val updated = state.copy(
+                board = updatedBoard,
+                boosterMode = ActiveBoosterMode.None,
+                status = GameStatus.Playing,
+                lastGainBanner = "Oven Blast Cleared Row ${r + 1} ($cleared Plates)!"
+            )
+            _boardState.value = updated
+            persistSnapshot(updated)
+        }
+    }
+
+    private fun executeRainbowGlazeOnCell(cellIndex: Int) {
+        viewModelScope.launch {
+            val current = _boardState.value
+            val targetPlate = current.board.getOrNull(cellIndex) ?: return@launch
+            if (!repository.consumeOrBuyBooster(BoosterType.RAINBOW_GLAZE)) {
+                _boardState.update { it.copy(boosterMode = ActiveBoosterMode.None) }
+                return@launch
+            }
+            soundEngine.playWinFanfare()
+            triggerHaptic(HapticEventType.CAKE_COMPLETE)
+            val neighbors = Match6SortEngine.boardNeighbors(cellIndex, current.rows, current.cols)
+            val neighborFlavors = neighbors.mapNotNull { current.board[it] }.flatMap { it.flavors() }
+            val chosenFlavor = neighborFlavors.firstOrNull()
+                ?: targetPlate.groups.maxByOrNull { it.count }?.flavor
+                ?: targetPlate.groups.first().flavor
+            val wildPlate = PlateState.fromMap(mapOf(chosenFlavor to 6))
+            val updatedBoard = current.board.toMutableList().apply {
+                this[cellIndex] = wildPlate
+            }
+            _boardState.update {
+                it.copy(
+                    board = updatedBoard,
+                    boosterMode = ActiveBoosterMode.None,
+                    isAnimatingCascade = true,
+                    status = GameStatus.Playing,
+                    lastGainBanner = "Rainbow Glaze Wild Merge!"
+                )
+            }
+            runCascadeSequence(
+                startingBoard = updatedBoard,
+                triggerCells = setOf(cellIndex),
+                dockAfterMove = current.dock
+            )
         }
     }
 

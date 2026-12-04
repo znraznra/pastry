@@ -8,8 +8,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,12 +26,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Construction
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
@@ -332,6 +340,10 @@ fun GameBoardScreen(
 
                             val bannerText = when (boardState.boosterMode) {
                                 is ActiveBoosterMode.HammerTarget -> "Tap any cake plate to clear it"
+                                is ActiveBoosterMode.SuperHammerTarget -> "Tap any plate to smash a 3x3 cross area"
+                                is ActiveBoosterMode.PipingBagTarget -> "Tap any incomplete cake to frost & complete it"
+                                is ActiveBoosterMode.OvenBlastTarget -> "Tap any plate to vaporize the entire row"
+                                is ActiveBoosterMode.RainbowGlazeTarget -> "Tap any plate to apply Wild Rainbow Glaze"
                                 is ActiveBoosterMode.MoveSelectSource -> "Tap a plate on the board to relocate"
                                 is ActiveBoosterMode.MoveSelectDest -> "Now tap an empty well to place it"
                                 ActiveBoosterMode.None -> boardState.lastGainBanner
@@ -459,12 +471,13 @@ fun GameBoardScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 CandyBoosterButton(
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .width(96.dp)
                                         .testTag("booster_hammer"),
                                     icon = Icons.Rounded.Construction,
                                     label = stringResource(R.string.booster_hammer),
@@ -478,7 +491,63 @@ fun GameBoardScreen(
                                 )
                                 CandyBoosterButton(
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .width(108.dp)
+                                        .testTag("booster_super_hammer"),
+                                    icon = Icons.Rounded.Build,
+                                    label = stringResource(R.string.booster_super_hammer),
+                                    count = progress.superHammerCount,
+                                    costCoins = BoosterType.SUPER_HAMMER.costCoins,
+                                    active = boardState.boosterMode is ActiveBoosterMode.SuperHammerTarget,
+                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
+                                    containerColor = Color(0xFFD32F2F),
+                                    lipColor = Color(0xFF9A0007),
+                                    onClick = { onActivateBooster(BoosterType.SUPER_HAMMER) }
+                                )
+                                CandyBoosterButton(
+                                    modifier = Modifier
+                                        .width(102.dp)
+                                        .testTag("booster_piping_bag"),
+                                    icon = Icons.Rounded.Brush,
+                                    label = stringResource(R.string.booster_piping_bag),
+                                    count = progress.pipingBagCount,
+                                    costCoins = BoosterType.PIPING_BAG.costCoins,
+                                    active = boardState.boosterMode is ActiveBoosterMode.PipingBagTarget,
+                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null && it.totalSlices < 6 },
+                                    containerColor = Color(0xFF9C27B0),
+                                    lipColor = Color(0xFF6A0080),
+                                    onClick = { onActivateBooster(BoosterType.PIPING_BAG) }
+                                )
+                                CandyBoosterButton(
+                                    modifier = Modifier
+                                        .width(104.dp)
+                                        .testTag("booster_oven_blast"),
+                                    icon = Icons.Rounded.LocalFireDepartment,
+                                    label = stringResource(R.string.booster_oven_blast),
+                                    count = progress.ovenBlastCount,
+                                    costCoins = BoosterType.OVEN_BLAST.costCoins,
+                                    active = boardState.boosterMode is ActiveBoosterMode.OvenBlastTarget,
+                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
+                                    containerColor = Color(0xFFF4511E),
+                                    lipColor = Color(0xFFB91400),
+                                    onClick = { onActivateBooster(BoosterType.OVEN_BLAST) }
+                                )
+                                CandyBoosterButton(
+                                    modifier = Modifier
+                                        .width(112.dp)
+                                        .testTag("booster_rainbow_glaze"),
+                                    icon = Icons.Rounded.AutoAwesome,
+                                    label = stringResource(R.string.booster_rainbow_glaze),
+                                    count = progress.rainbowGlazeCount,
+                                    costCoins = BoosterType.RAINBOW_GLAZE.costCoins,
+                                    active = boardState.boosterMode is ActiveBoosterMode.RainbowGlazeTarget,
+                                    enabled = !boardState.isAnimatingCascade && boardState.board.any { it != null },
+                                    containerColor = Color(0xFF00897B),
+                                    lipColor = Color(0xFF00564D),
+                                    onClick = { onActivateBooster(BoosterType.RAINBOW_GLAZE) }
+                                )
+                                CandyBoosterButton(
+                                    modifier = Modifier
+                                        .width(96.dp)
                                         .testTag("booster_shuffle"),
                                     icon = Icons.Rounded.Shuffle,
                                     label = stringResource(R.string.booster_shuffle),
@@ -492,7 +561,7 @@ fun GameBoardScreen(
                                 )
                                 CandyBoosterButton(
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .width(96.dp)
                                         .testTag("booster_move"),
                                     icon = Icons.Rounded.OpenWith,
                                     label = stringResource(R.string.booster_move),
@@ -655,6 +724,35 @@ private fun LevelWonDialog(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
+
+                if (status.maxCombo > 1) {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = Color(0xFFFFF3E0),
+                        border = BorderStroke(1.5.dp, Color(0xFFFFB74D)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "🔥 Max Combo: x${status.maxCombo}!",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color(0xFFE65100),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Combo Bonus: +${status.comboBonusCoins} Coins  •  +${status.comboBonusScore} Pts",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFBF360C)
+                            )
+                        }
+                    }
+                }
 
                 if (status.newlyUnlockedFlavor != null) {
                     Surface(

@@ -303,6 +303,10 @@ fun BoardLayout(
                         if (plate != null) {
                             val boosterRing = when (val b = boardState.boosterMode) {
                                 is ActiveBoosterMode.HammerTarget -> Color(0xFFFF385C)
+                                is ActiveBoosterMode.SuperHammerTarget -> Color(0xFFD32F2F)
+                                is ActiveBoosterMode.PipingBagTarget -> Color(0xFF9C27B0)
+                                is ActiveBoosterMode.OvenBlastTarget -> Color(0xFFF4511E)
+                                is ActiveBoosterMode.RainbowGlazeTarget -> Color(0xFF00897B)
                                 is ActiveBoosterMode.MoveSelectSource -> patisserie.coinGold
                                 is ActiveBoosterMode.MoveSelectDest ->
                                     if (b.sourceCell == i) Color.White else null

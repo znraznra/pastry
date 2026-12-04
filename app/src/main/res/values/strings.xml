@@ -10,6 +10,10 @@
     <string name="booster_hammer">Hammer</string>
     <string name="booster_shuffle">Shuffle</string>
     <string name="booster_move">Move</string>
+    <string name="booster_super_hammer">Super Hammer</string>
+    <string name="booster_piping_bag">Piping Bag</string>
+    <string name="booster_oven_blast">Oven Blast</string>
+    <string name="booster_rainbow_glaze">Rainbow Glaze</string>
     <string name="label_coins">Coins</string>
     <string name="label_score">Score</string>
     <string name="label_best">Best</string>

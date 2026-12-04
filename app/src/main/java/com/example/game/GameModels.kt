@@ -15,12 +15,20 @@ enum class GameMode(val key: String) {
 enum class BoosterType(val costCoins: Int) {
     HAMMER(costCoins = 40),
     SHUFFLE(costCoins = 25),
-    MOVE_PLATE(costCoins = 35)
+    MOVE_PLATE(costCoins = 35),
+    SUPER_HAMMER(costCoins = 70),
+    PIPING_BAG(costCoins = 60),
+    OVEN_BLAST(costCoins = 65),
+    RAINBOW_GLAZE(costCoins = 75)
 }
 
 sealed interface ActiveBoosterMode {
     data object None : ActiveBoosterMode
     data object HammerTarget : ActiveBoosterMode
+    data object SuperHammerTarget : ActiveBoosterMode
+    data object PipingBagTarget : ActiveBoosterMode
+    data object OvenBlastTarget : ActiveBoosterMode
+    data object RainbowGlazeTarget : ActiveBoosterMode
     data object MoveSelectSource : ActiveBoosterMode
     data class MoveSelectDest(val sourceCell: Int) : ActiveBoosterMode
 }
@@ -127,7 +135,8 @@ data class CascadeResult(
     val totalCakesCompleted: Int,
     val totalScoreGained: Int,
     val totalCoinsGained: Int,
-    val completedFlavors: Map<CakeFlavor, Int>
+    val completedFlavors: Map<CakeFlavor, Int>,
+    val maxCombo: Int = 1
 )
 
 data class LevelSpec(
@@ -147,6 +156,9 @@ sealed interface GameStatus {
     data class LevelWon(
         val stars: Int,
         val bonusCoins: Int,
+        val maxCombo: Int = 1,
+        val comboBonusCoins: Int = 0,
+        val comboBonusScore: Int = 0,
         val newlyUnlockedFlavor: CakeFlavor?
     ) : GameStatus
     data object OutOfSpace : GameStatus

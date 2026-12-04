@@ -174,7 +174,8 @@ object Match6SortEngine {
             totalCakesCompleted = totalCakes,
             totalScoreGained = totalScore,
             totalCoinsGained = totalCoins,
-            completedFlavors = completedFlavors
+            completedFlavors = completedFlavors,
+            maxCombo = (comboMultiplier - 1).coerceAtLeast(1)
         )
     }
 

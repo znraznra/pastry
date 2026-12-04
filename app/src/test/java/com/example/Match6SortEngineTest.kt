@@ -207,4 +207,30 @@ class Match6SortEngineTest {
         assertEquals(0, result.finalBoard[1]?.countOf(CakeFlavor.MATCHA_CREAM))
         assertEquals(1, result.finalBoard[1]?.countOf(CakeFlavor.LEMON_TART))
     }
+
+    @Test
+    fun consecutiveMultiCakeCascadeAwardsComboMultiplier() {
+        val rows = 4
+        val cols = 4
+        val board = MutableList<PlateState?>(rows * cols) { null }
+
+        // Pair 1: Strawberry 4 + 2
+        board[0] = PlateState.fromMap(mapOf(CakeFlavor.STRAWBERRY_SHORTCAKE to 4))
+        board[1] = PlateState.fromMap(mapOf(CakeFlavor.STRAWBERRY_SHORTCAKE to 2))
+
+        // Pair 2: Lemon 3 + 3
+        board[8] = PlateState.fromMap(mapOf(CakeFlavor.LEMON_TART to 3))
+        board[9] = PlateState.fromMap(mapOf(CakeFlavor.LEMON_TART to 3))
+
+        val result = Match6SortEngine.resolveCascade(
+            initialBoard = board,
+            rows = rows,
+            cols = cols,
+            triggerCells = setOf(1, 9)
+        )
+
+        assertEquals("Should complete 2 cakes in the cascade", 2, result.totalCakesCompleted)
+        assertTrue("Max combo should be at least 2x", result.maxCombo >= 2)
+        assertTrue("Total coins gained should reflect combo rewards", result.totalCoinsGained >= 13)
+    }
 }

@@ -415,6 +415,76 @@ private fun DrawScope.drawSectorEmblem(
                 cap = StrokeCap.Round
             )
         }
+        BoosterType.SUPER_HAMMER -> {
+            drawBadgeBase(center, emblemRadius, Color(0xFFD32F2F))
+            // Cross hammer icon
+            val arm = emblemRadius * 0.46f
+            drawLine(
+                color = Color.White,
+                start = Offset(center.x - arm, center.y),
+                end = Offset(center.x + arm, center.y),
+                strokeWidth = 4.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = Color.White,
+                start = Offset(center.x, center.y - arm),
+                end = Offset(center.x, center.y + arm),
+                strokeWidth = 4.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawCircle(
+                color = Color(0xFFFFD54F),
+                radius = emblemRadius * 0.22f,
+                center = center
+            )
+        }
+        BoosterType.PIPING_BAG -> {
+            drawBadgeBase(center, emblemRadius, Color(0xFF9C27B0))
+            // Piping nozzle / icing swirl
+            drawCircle(
+                color = Color.White,
+                radius = emblemRadius * 0.42f,
+                center = center,
+                style = Stroke(width = 2.4.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFFFF80AB),
+                radius = emblemRadius * 0.22f,
+                center = center
+            )
+        }
+        BoosterType.OVEN_BLAST -> {
+            drawBadgeBase(center, emblemRadius, Color(0xFFF4511E))
+            // Flame blast line
+            val w = emblemRadius * 0.48f
+            drawLine(
+                color = Color(0xFFFFEB3B),
+                start = Offset(center.x - w, center.y),
+                end = Offset(center.x + w, center.y),
+                strokeWidth = 4.5.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            drawCircle(
+                color = Color.White,
+                radius = emblemRadius * 0.2f,
+                center = center
+            )
+        }
+        BoosterType.RAINBOW_GLAZE -> {
+            drawBadgeBase(center, emblemRadius, Color(0xFF00897B))
+            // 4-point star sparkle
+            val s = emblemRadius * 0.5f
+            val path = Path().apply {
+                moveTo(center.x, center.y - s)
+                quadraticTo(center.x, center.y, center.x + s, center.y)
+                quadraticTo(center.x, center.y, center.x, center.y + s)
+                quadraticTo(center.x, center.y, center.x - s, center.y)
+                quadraticTo(center.x, center.y, center.x, center.y - s)
+                close()
+            }
+            drawPath(path = path, color = Color(0xFFFFEE58))
+        }
     }
 }
 

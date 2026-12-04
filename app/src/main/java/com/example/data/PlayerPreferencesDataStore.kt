@@ -23,6 +23,10 @@ data class PlayerProgress(
     val hammerCount: Int = 2,
     val shuffleCount: Int = 2,
     val moveCount: Int = 2,
+    val superHammerCount: Int = 1,
+    val pipingBagCount: Int = 1,
+    val ovenBlastCount: Int = 1,
+    val rainbowGlazeCount: Int = 1,
     val spinTokens: Int = 1,
     val lastFreeSpinDateIso: String = "",
     val soundEnabled: Boolean = true,
@@ -36,6 +40,10 @@ data class PlayerProgress(
         BoosterType.HAMMER -> hammerCount
         BoosterType.SHUFFLE -> shuffleCount
         BoosterType.MOVE_PLATE -> moveCount
+        BoosterType.SUPER_HAMMER -> superHammerCount
+        BoosterType.PIPING_BAG -> pipingBagCount
+        BoosterType.OVEN_BLAST -> ovenBlastCount
+        BoosterType.RAINBOW_GLAZE -> rainbowGlazeCount
     }
 
     companion object {
@@ -54,6 +62,10 @@ class PlayerPreferencesDataStore(private val context: Context) {
         val HAMMER_COUNT = intPreferencesKey("hammer_count")
         val SHUFFLE_COUNT = intPreferencesKey("shuffle_count")
         val MOVE_COUNT = intPreferencesKey("move_count")
+        val SUPER_HAMMER_COUNT = intPreferencesKey("super_hammer_count")
+        val PIPING_BAG_COUNT = intPreferencesKey("piping_bag_count")
+        val OVEN_BLAST_COUNT = intPreferencesKey("oven_blast_count")
+        val RAINBOW_GLAZE_COUNT = intPreferencesKey("rainbow_glaze_count")
         val SPIN_TOKENS = intPreferencesKey("spin_tokens")
         val LAST_FREE_SPIN_DATE = stringPreferencesKey("last_free_spin_date")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
@@ -87,6 +99,10 @@ class PlayerPreferencesDataStore(private val context: Context) {
             hammerCount = prefs[Keys.HAMMER_COUNT] ?: 2,
             shuffleCount = prefs[Keys.SHUFFLE_COUNT] ?: 2,
             moveCount = prefs[Keys.MOVE_COUNT] ?: 2,
+            superHammerCount = prefs[Keys.SUPER_HAMMER_COUNT] ?: 1,
+            pipingBagCount = prefs[Keys.PIPING_BAG_COUNT] ?: 1,
+            ovenBlastCount = prefs[Keys.OVEN_BLAST_COUNT] ?: 1,
+            rainbowGlazeCount = prefs[Keys.RAINBOW_GLAZE_COUNT] ?: 1,
             spinTokens = prefs[Keys.SPIN_TOKENS] ?: 1,
             lastFreeSpinDateIso = prefs[Keys.LAST_FREE_SPIN_DATE] ?: "",
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
@@ -279,5 +295,9 @@ class PlayerPreferencesDataStore(private val context: Context) {
         BoosterType.HAMMER -> Keys.HAMMER_COUNT
         BoosterType.SHUFFLE -> Keys.SHUFFLE_COUNT
         BoosterType.MOVE_PLATE -> Keys.MOVE_COUNT
+        BoosterType.SUPER_HAMMER -> Keys.SUPER_HAMMER_COUNT
+        BoosterType.PIPING_BAG -> Keys.PIPING_BAG_COUNT
+        BoosterType.OVEN_BLAST -> Keys.OVEN_BLAST_COUNT
+        BoosterType.RAINBOW_GLAZE -> Keys.RAINBOW_GLAZE_COUNT
     }
 }

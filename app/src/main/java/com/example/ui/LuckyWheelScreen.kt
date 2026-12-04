@@ -35,8 +35,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Construction
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Shuffle
@@ -305,12 +309,20 @@ private fun WheelRewardOverlay(
         BoosterType.HAMMER -> Color(0xFFE96D82)
         BoosterType.SHUFFLE -> Color(0xFFE79B38)
         BoosterType.MOVE_PLATE -> Color(0xFF5FA6E8)
+        BoosterType.SUPER_HAMMER -> Color(0xFFD32F2F)
+        BoosterType.PIPING_BAG -> Color(0xFF9C27B0)
+        BoosterType.OVEN_BLAST -> Color(0xFFF4511E)
+        BoosterType.RAINBOW_GLAZE -> Color(0xFF00897B)
         null -> patisserie.coinGold
     }
     val badgeIcon = when (reward.booster) {
         BoosterType.HAMMER -> Icons.Rounded.Construction
         BoosterType.SHUFFLE -> Icons.Rounded.Shuffle
         BoosterType.MOVE_PLATE -> Icons.Rounded.OpenWith
+        BoosterType.SUPER_HAMMER -> Icons.Rounded.Build
+        BoosterType.PIPING_BAG -> Icons.Rounded.Brush
+        BoosterType.OVEN_BLAST -> Icons.Rounded.LocalFireDepartment
+        BoosterType.RAINBOW_GLAZE -> Icons.Rounded.AutoAwesome
         null -> Icons.Rounded.MonetizationOn
     }
     val categoryTag = when {
@@ -326,6 +338,10 @@ private fun WheelRewardOverlay(
         BoosterType.HAMMER -> "Ready to clear any single cake plate on the main tray."
         BoosterType.SHUFFLE -> "Refreshes your serving tray with a fresh set of plates."
         BoosterType.MOVE_PLATE -> "Move any plate on the main tray to another open slot."
+        BoosterType.SUPER_HAMMER -> "Smashes a 3x3 cross area of cakes on the main tray."
+        BoosterType.PIPING_BAG -> "Frosts and completes any chosen cake instantly."
+        BoosterType.OVEN_BLAST -> "Vaporizes an entire horizontal row of cake plates."
+        BoosterType.RAINBOW_GLAZE -> "Transforms a plate into an iridescent Wildcake."
         null -> "Added straight to your patisserie coin purse."
     }
 

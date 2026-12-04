@@ -47,7 +47,7 @@ Engineered around a **pure-Kotlin deterministic puzzle engine** and zero-allocat
 - **8 Stage-Varying Bakery Trays & Tables (`TableTheme`):**
   - **Auto by Stage** rotates tray, wall wallpaper, wood counter, and serving platter palettes automatically across Classic stages, Daily dates, and Endless milestones (**Lavender & Peach**, **Mint Cafe**, **Blush Gingham**, **Butterscotch Sky**, **Matcha & Bamboo**, **Blueberry Bistro**, **Caramel Macaron**, and **Lemon Veranda**), or lets players pin a favorite theme.
 - **Boosters, Recipe Book & Lucky Spin Wheel:**
-  - **Boosters:** Coin-earned **Hammer** (clear any plate), **Shuffle** (refresh serving tray), and **Move Plate** (relocate a board plate).
+  - **Boosters:** Coin-earned **Hammer** (clear plate), **Shuffle** (refresh tray), **Move Plate** (relocate), plus premium lifelines **Super Hammer** (3×3 cross smash), **Piping Bag** (instant cake completion), **Oven Blast** (row vaporize), and **Rainbow Glaze** (wildcard merge), supported by a stage **Combo Multiplier system** that multiplies rewards for cascading merges.
   - **Bakery Recipe Book:** 14 unlockable artisanal cake flavors (*Strawberry Shortcake*, *Lemon Tart*, *Matcha Cream*, *Dark Choc Ganache*, *Red Velvet*, *Blueberry Cheesecake*, *Mango Mousse*, *Tiramisu Layer*, and more) with baked counters.
   - **Lucky Spin Wheel:** Daily free spin plus earned spin tokens for coins and boosters.
 - **Zero-Permission Procedural Audio & Semantic Haptics (`PatisserieSoundEngine`):**
