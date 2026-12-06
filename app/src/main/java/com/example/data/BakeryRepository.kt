@@ -33,7 +33,7 @@ class BakeryRepository(context: Context) {
         val map = rows.associateBy { it.flavorId }
         CakeFlavor.entries.map { flavor ->
             val entity = map[flavor.id]
-            val unlocked = entity?.unlocked ?: (flavor.unlockLevel <= 1)
+            val unlocked = entity?.unlocked ?: (flavor.unlockLevel <= progress.classicLevel)
             CakeCollectionEntry(
                 flavor = flavor,
                 unlocked = unlocked,
@@ -44,16 +44,18 @@ class BakeryRepository(context: Context) {
     }
 
     suspend fun ensureCollectionSeeded(classicLevel: Int) {
-        val existing = dao.observeCollection().first()
-        if (existing.isEmpty()) {
-            val initial = CakeFlavor.entries.map { flavor ->
+        val existingIds = dao.observeCollection().first().map { it.flavorId }.toSet()
+        val missing = CakeFlavor.entries
+            .filter { it.id !in existingIds }
+            .map { flavor ->
                 CakeCollectionEntity(
                     flavorId = flavor.id,
                     unlocked = flavor.unlockLevel <= classicLevel,
                     bakedCount = 0
                 )
             }
-            dao.upsertCollection(initial)
+        if (missing.isNotEmpty()) {
+            dao.upsertCollection(missing)
         }
     }
 

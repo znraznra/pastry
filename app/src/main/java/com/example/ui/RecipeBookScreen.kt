@@ -160,27 +160,41 @@ fun RecipeBookScreen(
                     }
                 }
                 Text(
-                    text = if (entry.unlocked) entry.flavor.displayName else "Mystery Pastry",
+                    text = if (entry.unlocked) entry.flavor.displayName else "Mystery ${entry.flavor.pastryType.label}",
                     style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center
                 )
+                if (entry.unlocked) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = "${entry.flavor.originRegion} ${entry.flavor.pastryType.label}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
                 Text(
                     text = if (entry.unlocked) {
                         entry.flavor.description
                     } else {
-                        "Reach Classic Level ${entry.flavor.unlockLevel} to unlock this specialty patisserie recipe."
+                        "Reach Classic Level ${entry.flavor.unlockLevel} to unlock this ${entry.flavor.originRegion} ${entry.flavor.pastryType.label.lowercase()} recipe."
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 if (entry.unlocked) {
+                    val servedWord = if (entry.flavor.pastryType == com.example.game.PastryType.PIE) "Pies" else "Cakes"
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = "Total Whole Cakes Served: ${entry.bakedCount}",
+                            text = "Total Whole $servedWord Served: ${entry.bakedCount}",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)

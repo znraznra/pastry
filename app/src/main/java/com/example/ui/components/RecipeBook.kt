@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.CakeCollectionEntry
+import com.example.game.PastryType
 import com.example.ui.theme.PatisserieTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,6 +68,8 @@ import kotlin.math.sin
 
 private enum class RecipeFilter(val label: String) {
     ALL("All"),
+    CAKES("Cakes"),
+    PIES("Pies"),
     UNLOCKED("Unlocked"),
     LOCKED("Locked")
 }
@@ -82,6 +87,8 @@ fun RecipeBook(
 ) {
     var activeFilter by remember { mutableStateOf(RecipeFilter.ALL) }
     val unlockedCount = collection.count { it.unlocked }
+    val cakesCount = collection.count { it.flavor.pastryType == PastryType.CAKE }
+    val piesCount = collection.count { it.flavor.pastryType == PastryType.PIE }
     val totalBaked = collection.sumOf { it.bakedCount }
     val masteryFraction = if (collection.isNotEmpty()) {
         unlockedCount.toFloat() / collection.size
@@ -90,11 +97,14 @@ fun RecipeBook(
     }
 
     val filteredEntries = remember(collection, activeFilter) {
-        when (activeFilter) {
+        val base = when (activeFilter) {
             RecipeFilter.ALL -> collection
+            RecipeFilter.CAKES -> collection.filter { it.flavor.pastryType == PastryType.CAKE }
+            RecipeFilter.PIES -> collection.filter { it.flavor.pastryType == PastryType.PIE }
             RecipeFilter.UNLOCKED -> collection.filter { it.unlocked }
             RecipeFilter.LOCKED -> collection.filter { !it.unlocked }
         }
+        base.sortedWith(compareBy<CakeCollectionEntry> { it.flavor.unlockLevel }.thenBy { it.flavor.id })
     }
 
     Column(
@@ -156,15 +166,16 @@ fun RecipeBook(
         }
 
         // Filter Chips
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            RecipeFilter.entries.forEach { filter ->
+            items(RecipeFilter.entries) { filter ->
                 val count = when (filter) {
                     RecipeFilter.ALL -> collection.size
+                    RecipeFilter.CAKES -> cakesCount
+                    RecipeFilter.PIES -> piesCount
                     RecipeFilter.UNLOCKED -> unlockedCount
                     RecipeFilter.LOCKED -> collection.size - unlockedCount
                 }
@@ -406,7 +417,13 @@ private fun RecipeBookCard(
                 }
 
                 Text(
-                    text = if (entry.unlocked) entry.flavor.displayName else "Mystery Pastry",
+                    text = if (entry.unlocked) {
+                        entry.flavor.displayName
+                    } else if (entry.flavor.pastryType == PastryType.PIE) {
+                        "Mystery Pie"
+                    } else {
+                        "Mystery Cake"
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -429,17 +446,38 @@ private fun RecipeBookCard(
                 ) {
                     Text(
                         text = if (entry.unlocked) {
-                            "Served ${entry.bakedCount}x"
+                            "${entry.flavor.originRegion} • ${entry.bakedCount}x"
                         } else {
                             "Unlock Lv ${entry.flavor.unlockLevel}"
                         },
                         style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = if (entry.unlocked) {
                             MaterialTheme.colorScheme.onSecondaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            if (entry.flavor.pastryType == PastryType.PIE) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFF6E3C3),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .border(1.dp, Color(0xFFD19A56), CircleShape)
+                ) {
+                    Text(
+                        text = "PIE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF7A4414),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                     )
                 }
             }

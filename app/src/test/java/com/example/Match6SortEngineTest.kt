@@ -4,6 +4,7 @@ import com.example.game.BoardSnapshot
 import com.example.game.CakeFlavor
 import com.example.game.GameMode
 import com.example.game.Match6SortEngine
+import com.example.game.PastryType
 import com.example.game.PlateState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -232,5 +233,22 @@ class Match6SortEngineTest {
         assertEquals("Should complete 2 cakes in the cascade", 2, result.totalCakesCompleted)
         assertTrue("Max combo should be at least 2x", result.maxCombo >= 2)
         assertTrue("Total coins gained should reflect combo rewards", result.totalCoinsGained >= 13)
+    }
+
+    @Test
+    fun catalogIntegrityCoversCakesAndArtisanalPies() {
+        val cakes = CakeFlavor.entries.filter { it.pastryType == PastryType.CAKE }
+        val pies = CakeFlavor.entries.filter { it.pastryType == PastryType.PIE }
+
+        assertEquals("Should have 14 original + 25 new = 39 cakes", 39, cakes.size)
+        assertEquals("Should have 25 artisanal pies", 25, pies.size)
+        assertEquals("All flavor IDs must be unique", CakeFlavor.entries.size, CakeFlavor.entries.map { it.id }.toSet().size)
+
+        val unlockables = CakeFlavor.entries.filter { it.unlockLevel > 1 }
+        assertEquals(
+            "Every level from 2 to 61 should unlock a unique pastry",
+            (2..61).toSet(),
+            unlockables.map { it.unlockLevel }.toSet()
+        )
     }
 }

@@ -894,12 +894,12 @@ private fun LevelWonDialog(
                             }
                             Column {
                                 Text(
-                                    text = "New Recipe Unlocked!",
+                                    text = "New ${status.newlyUnlockedFlavor.pastryType.label} Unlocked!",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = status.newlyUnlockedFlavor.displayName,
+                                    text = "${status.newlyUnlockedFlavor.displayName} (${status.newlyUnlockedFlavor.originRegion})",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                             }
