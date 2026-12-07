@@ -7,6 +7,14 @@ enum class PastryType(val label: String, val pluralLabel: String) {
     PIE("Artisanal Pie", "Pies")
 }
 
+enum class PieCrustStyle {
+    NONE,
+    SCALLOPED_LATTICE,
+    SCALLOPED_OPEN,
+    BAKED_DOME,
+    FLUTED_TART
+}
+
 enum class GarnishStyle {
     STRAWBERRY,
     CHOC_CURL,
@@ -30,7 +38,8 @@ enum class CakeFlavor(
     val frostingColor: Color,
     val fillingColor: Color,
     val garnishColor: Color,
-    val garnishStyle: GarnishStyle
+    val garnishStyle: GarnishStyle,
+    val pieCrustStyle: PieCrustStyle = PieCrustStyle.NONE
 ) {
     // =========================================================================
     // STARTER & CLASSIC CAKES (IDs 0..13)
@@ -284,21 +293,22 @@ enum class CakeFlavor(
     CLASSIC_APPLE_PIE(
         id = 17,
         displayName = "Grandma Apple Pie",
-        description = "Flaky butter lattice crust filled with cinnamon-spiced orchard apples.",
+        description = "Double-crust golden pastry dome with steam vents over cinnamon-spiced apples.",
         unlockLevel = 3,
         pastryType = PastryType.PIE,
         originRegion = "American",
-        topColor = Color(0xFFE29B47),
+        topColor = Color(0xFFD99A4E),
         sideColor = Color(0xFFC88236),
         frostingColor = Color(0xFFFEF3C7),
         fillingColor = Color(0xFFB45309),
         garnishColor = Color(0xFF8C3B08),
-        garnishStyle = GarnishStyle.CITRUS
+        garnishStyle = GarnishStyle.CITRUS,
+        pieCrustStyle = PieCrustStyle.BAKED_DOME
     ),
     PECAN_CARAMEL_PIE(
         id = 18,
         displayName = "Southern Pecan Pie",
-        description = "Golden butter pastry crust loaded with toasted pecans and maple caramel.",
+        description = "Flared golden pastry crust loaded with toasted pecans and maple caramel.",
         unlockLevel = 9,
         pastryType = PastryType.PIE,
         originRegion = "American South",
@@ -307,12 +317,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFDE68A),
         fillingColor = Color(0xFF78350F),
         garnishColor = Color(0xFF451A03),
-        garnishStyle = GarnishStyle.CHOC_CURL
+        garnishStyle = GarnishStyle.CHOC_CURL,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
     CHERRY_LATTICE_PIE(
         id = 19,
         displayName = "Ruby Cherry Pie",
-        description = "Sweet morello cherry filling encased in a golden woven pie crust.",
+        description = "Sweet morello cherry filling encased in a golden woven lattice pie crust.",
         unlockLevel = 14,
         pastryType = PastryType.PIE,
         originRegion = "Classic",
@@ -321,7 +332,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFF1F2),
         fillingColor = Color(0xFF881337),
         garnishColor = Color(0xFF9F1239),
-        garnishStyle = GarnishStyle.STRAWBERRY
+        garnishStyle = GarnishStyle.STRAWBERRY,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_LATTICE
     ),
     KEY_LIME_PIE(
         id = 20,
@@ -335,7 +347,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFF7FEE7),
         fillingColor = Color(0xFF65A30D),
         garnishColor = Color(0xFF3F6212),
-        garnishStyle = GarnishStyle.MINT_LEAF
+        garnishStyle = GarnishStyle.MINT_LEAF,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
     PUMPKIN_SPICE_PIE(
         id = 21,
@@ -349,12 +362,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFEDD5),
         fillingColor = Color(0xFFC2410C),
         garnishColor = Color(0xFF7C2D12),
-        garnishStyle = GarnishStyle.CREAM_SWIRL
+        garnishStyle = GarnishStyle.CREAM_SWIRL,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
     CHOCOLATE_SILK_PIE(
         id = 22,
         displayName = "French Silk Pie",
-        description = "Rich chocolate mousse tart with crisp cocoa crust and whipped cream.",
+        description = "Rich chocolate mousse pie in a crisp cocoa crust with whipped rosettes.",
         unlockLevel = 28,
         pastryType = PastryType.PIE,
         originRegion = "French-American",
@@ -363,7 +377,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFF5EB),
         fillingColor = Color(0xFF2B140C),
         garnishColor = Color(0xFF211009),
-        garnishStyle = GarnishStyle.CHOC_CURL
+        garnishStyle = GarnishStyle.CHOC_CURL,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
 
     // =========================================================================
@@ -694,7 +709,7 @@ enum class CakeFlavor(
     PASTEL_DE_NATA_PIE(
         id = 45,
         displayName = "Pastel de Nata Pie",
-        description = "Caramelized Lisbon egg custard baked in crisp laminated pastry rings.",
+        description = "Caramelized Lisbon egg custard baked in crisp fluted puff-pastry rings.",
         unlockLevel = 17,
         pastryType = PastryType.PIE,
         originRegion = "Portuguese",
@@ -703,12 +718,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFEF9C3),
         fillingColor = Color(0xFFF59E0B),
         garnishColor = Color(0xFF78350F),
-        garnishStyle = GarnishStyle.CREAM_SWIRL
+        garnishStyle = GarnishStyle.CREAM_SWIRL,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
     BANOFFEE_CARAMEL_PIE(
         id = 46,
         displayName = "Banoffee Cream Pie",
-        description = "Biscuit pastry shell filled with bananas, thick toffee, and cream.",
+        description = "Fluted biscuit pastry shell filled with bananas, thick toffee, and cream.",
         unlockLevel = 54,
         pastryType = PastryType.PIE,
         originRegion = "British",
@@ -717,12 +733,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFFBEB),
         fillingColor = Color(0xFFB45309),
         garnishColor = Color(0xFF78350F),
-        garnishStyle = GarnishStyle.CHOC_CURL
+        garnishStyle = GarnishStyle.CHOC_CURL,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
     WILD_BLUEBERRY_GALETTE(
         id = 47,
         displayName = "Nordic Bilberry Pie",
-        description = "Rustic golden butter crust overflowing with wild bilberries and vanilla.",
+        description = "Golden scalloped butter crust woven over wild bilberries and vanilla.",
         unlockLevel = 46,
         pastryType = PastryType.PIE,
         originRegion = "Nordic",
@@ -731,7 +748,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFE0E7FF),
         fillingColor = Color(0xFF3730A3),
         garnishColor = Color(0xFF312E81),
-        garnishStyle = GarnishStyle.BERRY
+        garnishStyle = GarnishStyle.BERRY,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_LATTICE
     ),
 
     // Asian Artisanal Pies (4)
@@ -742,17 +760,18 @@ enum class CakeFlavor(
         unlockLevel = 7,
         pastryType = PastryType.PIE,
         originRegion = "Filipino",
-        topColor = Color(0xFFFDE68A),
+        topColor = Color(0xFFD49A52),
         sideColor = Color(0xFFC98A42),
         frostingColor = Color(0xFFFFFFFF),
         fillingColor = Color(0xFFFEF3C7),
         garnishColor = Color(0xFF92400E),
-        garnishStyle = GarnishStyle.CREAM_SWIRL
+        garnishStyle = GarnishStyle.CREAM_SWIRL,
+        pieCrustStyle = PieCrustStyle.BAKED_DOME
     ),
     HOKKAIDO_CUSTARD_PIE(
         id = 49,
         displayName = "Hokkaido Milk Pie",
-        description = "Cloud-soft snow-white dairy custard inside crisp fluted pastry.",
+        description = "Cloud-soft snow-white dairy custard inside crisp fluted tart pastry.",
         unlockLevel = 36,
         pastryType = PastryType.PIE,
         originRegion = "Japanese",
@@ -761,12 +780,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFFFFF),
         fillingColor = Color(0xFFFEF3C7),
         garnishColor = Color(0xFFF59E0B),
-        garnishStyle = GarnishStyle.MACARON_DOT
+        garnishStyle = GarnishStyle.MACARON_DOT,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
     RED_BEAN_MATCHA_TART(
         id = 50,
         displayName = "Azuki Matcha Pie",
-        description = "Sweet Hokkaido red bean paste layered with silky green tea custard.",
+        description = "Sweet Hokkaido red bean paste layered beneath emerald green tea custard.",
         unlockLevel = 44,
         pastryType = PastryType.PIE,
         originRegion = "East Asian",
@@ -775,12 +795,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFDCFCE7),
         fillingColor = Color(0xFF7F1D1D),
         garnishColor = Color(0xFF166534),
-        garnishStyle = GarnishStyle.MINT_LEAF
+        garnishStyle = GarnishStyle.MINT_LEAF,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
     THAI_TEA_CREAM_PIE(
         id = 51,
         displayName = "Thai Tea Cream Pie",
-        description = "Spiced amber Ceylon tea custard crowned with sweet condensed cream.",
+        description = "Spiced amber Ceylon tea custard in a fluted shell with condensed cream.",
         unlockLevel = 25,
         pastryType = PastryType.PIE,
         originRegion = "Thai",
@@ -789,14 +810,15 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFF7ED),
         fillingColor = Color(0xFFC2410C),
         garnishColor = Color(0xFF9A3412),
-        garnishStyle = GarnishStyle.CREAM_SWIRL
+        garnishStyle = GarnishStyle.CREAM_SWIRL,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
 
     // African Artisanal Pies (3)
     CAPE_MILK_TART_PIE(
         id = 52,
         displayName = "Cape Melktert Pie",
-        description = "Velvety cinnamon-dusted milk custard nestled in sweet crisp shortcrust.",
+        description = "Velvety cinnamon-dusted milk custard nestled in fluted sweet shortcrust.",
         unlockLevel = 21,
         pastryType = PastryType.PIE,
         originRegion = "South African",
@@ -805,12 +827,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFFAF0),
         fillingColor = Color(0xFFF5D0A9),
         garnishColor = Color(0xFF9A4E1C),
-        garnishStyle = GarnishStyle.SPRINKLES
+        garnishStyle = GarnishStyle.SPRINKLES,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
     SWEET_POTATO_PIE(
         id = 53,
         displayName = "Spiced Yam Pie",
-        description = "Velvety roasted sweet potato custard spiced with nutmeg and vanilla.",
+        description = "Velvety roasted sweet potato custard spiced with nutmeg in a crimped crust.",
         unlockLevel = 33,
         pastryType = PastryType.PIE,
         originRegion = "West African",
@@ -819,12 +842,13 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFEF3C7),
         fillingColor = Color(0xFFB45309),
         garnishColor = Color(0xFF78350F),
-        garnishStyle = GarnishStyle.CREAM_SWIRL
+        garnishStyle = GarnishStyle.CREAM_SWIRL,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
     TAMARIND_MANGO_PIE(
         id = 54,
         displayName = "Tamarind Mango Pie",
-        description = "Tangy tamarind-glazed coastal mango baked in flaky golden pastry.",
+        description = "Tangy tamarind-glazed coastal mango baked under golden lattice pastry.",
         unlockLevel = 52,
         pastryType = PastryType.PIE,
         originRegion = "East African",
@@ -833,7 +857,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFEF9C3),
         fillingColor = Color(0xFF92400E),
         garnishColor = Color(0xFF78350F),
-        garnishStyle = GarnishStyle.CITRUS
+        garnishStyle = GarnishStyle.CITRUS,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_LATTICE
     ),
 
     // South American Artisanal Pies (3)
@@ -849,7 +874,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFFBEB),
         fillingColor = Color(0xFF65A30D),
         garnishColor = Color(0xFF3F6212),
-        garnishStyle = GarnishStyle.CITRUS
+        garnishStyle = GarnishStyle.CITRUS,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
     ROMEO_JULIET_PIE(
         id = 56,
@@ -863,7 +889,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFF8F3),
         fillingColor = Color(0xFFFEE2E2),
         garnishColor = Color(0xFF9F1239),
-        garnishStyle = GarnishStyle.STRAWBERRY
+        garnishStyle = GarnishStyle.STRAWBERRY,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
     PASTA_FROLA_PIE(
         id = 57,
@@ -877,14 +904,15 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFDE68A),
         fillingColor = Color(0xFF991B1B),
         garnishColor = Color(0xFF7F1D1D),
-        garnishStyle = GarnishStyle.MACARON_DOT
+        garnishStyle = GarnishStyle.MACARON_DOT,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_LATTICE
     ),
 
     // Mexican Artisanal Pies (3)
     PAY_DE_QUESO_MANGO_PIE(
         id = 58,
         displayName = "Pay de Queso Mango",
-        description = "Silky Mexican cream cheese tart glazed with sunny Manila mango puree.",
+        description = "Silky Mexican cream cheese pie glazed with sunny Manila mango puree.",
         unlockLevel = 31,
         pastryType = PastryType.PIE,
         originRegion = "Mexican",
@@ -893,21 +921,23 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFFBEB),
         fillingColor = Color(0xFFF48C06),
         garnishColor = Color(0xFFE85D04),
-        garnishStyle = GarnishStyle.CITRUS
+        garnishStyle = GarnishStyle.CITRUS,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
     EMPANADA_CALABAZA_PIE(
         id = 59,
         displayName = "Calabaza Spice Pie",
-        description = "Caramelized piloncillo pumpkin filling inside flaky cinnamon pastry.",
+        description = "Caramelized piloncillo pumpkin filling inside braided double-crust pastry.",
         unlockLevel = 42,
         pastryType = PastryType.PIE,
         originRegion = "Mexican",
-        topColor = Color(0xFFC2410C),
-        sideColor = Color(0xFFD1924E),
+        topColor = Color(0xFFD4924A),
+        sideColor = Color(0xFFC4823E),
         frostingColor = Color(0xFFFFEDD5),
         fillingColor = Color(0xFF9A3412),
         garnishColor = Color(0xFF7C2D12),
-        garnishStyle = GarnishStyle.CREAM_SWIRL
+        garnishStyle = GarnishStyle.CREAM_SWIRL,
+        pieCrustStyle = PieCrustStyle.BAKED_DOME
     ),
     MEXICAN_CHOC_PECAN_PIE(
         id = 60,
@@ -921,7 +951,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFDE68A),
         fillingColor = Color(0xFF451A03),
         garnishColor = Color(0xFF290F02),
-        garnishStyle = GarnishStyle.CHOC_CURL
+        garnishStyle = GarnishStyle.CHOC_CURL,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_OPEN
     ),
 
     // Middle Eastern Artisanal Pies (3)
@@ -937,7 +968,8 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFEF9C3),
         fillingColor = Color(0xFF65A30D),
         garnishColor = Color(0xFF4D7C0F),
-        garnishStyle = GarnishStyle.SPRINKLES
+        garnishStyle = GarnishStyle.SPRINKLES,
+        pieCrustStyle = PieCrustStyle.SCALLOPED_LATTICE
     ),
     LEBANESE_ASHTA_BERRY_PIE(
         id = 62,
@@ -951,21 +983,23 @@ enum class CakeFlavor(
         frostingColor = Color(0xFFFFFFFF),
         fillingColor = Color(0xFFBE185D),
         garnishColor = Color(0xFF9D174D),
-        garnishStyle = GarnishStyle.BERRY
+        garnishStyle = GarnishStyle.BERRY,
+        pieCrustStyle = PieCrustStyle.FLUTED_TART
     ),
     KLEICHA_DATE_PIE(
         id = 63,
         displayName = "Spiced Kleicha Pie",
-        description = "Cardamom-scented shortcrust filled with rich caramelized dates and sesame.",
+        description = "Cardamom-scented baked crust filled with rich caramelized dates and sesame.",
         unlockLevel = 38,
         pastryType = PastryType.PIE,
         originRegion = "Arabian",
-        topColor = Color(0xFF854D0E),
-        sideColor = Color(0xFFC99049),
+        topColor = Color(0xFFD29852),
+        sideColor = Color(0xFFC0843F),
         frostingColor = Color(0xFFFEF3C7),
         fillingColor = Color(0xFF451A03),
         garnishColor = Color(0xFFFDE68A),
-        garnishStyle = GarnishStyle.MACARON_DOT
+        garnishStyle = GarnishStyle.MACARON_DOT,
+        pieCrustStyle = PieCrustStyle.BAKED_DOME
     );
 
     companion object {

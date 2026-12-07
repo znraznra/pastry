@@ -20,6 +20,7 @@ import com.example.game.CakeFlavor
 import com.example.game.FlavorSliceGroup
 import com.example.game.GarnishStyle
 import com.example.game.PastryType
+import com.example.game.PieCrustStyle
 import com.example.game.PlateState
 import com.example.game.TableTheme
 import com.example.ui.theme.PatisserieColors
@@ -304,11 +305,21 @@ object CakeCanvasDrawer {
         icingDroopProgress: Float = 1f,
         seed: Int = 0
     ) {
-        val isPie = flavor.pastryType == PastryType.PIE
-        val effectiveHeight = if (isPie) wallHeight * 0.72f else wallHeight
+        if (flavor.pastryType == PastryType.PIE) {
+            draw3DPieWedgePrism(
+                center = center,
+                cakeRx = cakeRx,
+                wallHeight = wallHeight,
+                startAngle = startAngle,
+                sweepAngle = sweepAngle,
+                flavor = flavor
+            )
+            return
+        }
+
         val cakeRy = cakeRx * TILT_Y
+        val topCy = center.y - wallHeight * 0.45f
         val botCy = center.y + wallHeight * 0.55f
-        val topCy = botCy - effectiveHeight
 
         val a1Rad = startAngle * DEG_TO_RAD
         val a2Rad = (startAngle + sweepAngle) * DEG_TO_RAD
@@ -328,11 +339,9 @@ object CakeCanvasDrawer {
 
         val outlineColor = lerp(flavor.sideColor, Color.Black, 0.28f)
 
-        // 1. Cut radial walls showing sponge/crust + filling
+        // 1. Cut radial walls showing sponge + layered cream filling
         val leftCutColor = lerp(flavor.sideColor, Color.Black, 0.14f)
         val rightCutColor = lerp(flavor.sideColor, Color.White, 0.10f)
-        val fillTopFrac = if (isPie) 0.12f else 0.42f
-        val fillBotFrac = if (isPie) 0.72f else 0.64f
 
         // Start-edge cut face
         scratchPath.reset()
@@ -344,10 +353,10 @@ object CakeCanvasDrawer {
         drawPath(scratchPath, color = leftCutColor)
 
         scratchFillPath.reset()
-        scratchFillPath.moveTo(center.x, topCy + effectiveHeight * fillTopFrac)
-        scratchFillPath.lineTo(stX, stY + effectiveHeight * fillTopFrac)
-        scratchFillPath.lineTo(stX, stY + effectiveHeight * fillBotFrac)
-        scratchFillPath.lineTo(center.x, topCy + effectiveHeight * fillBotFrac)
+        scratchFillPath.moveTo(center.x, topCy + wallHeight * 0.42f)
+        scratchFillPath.lineTo(stX, stY + wallHeight * 0.42f)
+        scratchFillPath.lineTo(stX, stY + wallHeight * 0.64f)
+        scratchFillPath.lineTo(center.x, topCy + wallHeight * 0.64f)
         scratchFillPath.close()
         drawPath(scratchFillPath, color = flavor.fillingColor)
 
@@ -361,14 +370,14 @@ object CakeCanvasDrawer {
         drawPath(scratchPath, color = rightCutColor)
 
         scratchFillPath.reset()
-        scratchFillPath.moveTo(center.x, topCy + effectiveHeight * fillTopFrac)
-        scratchFillPath.lineTo(etX, etY + effectiveHeight * fillTopFrac)
-        scratchFillPath.lineTo(etX, etY + effectiveHeight * fillBotFrac)
-        scratchFillPath.lineTo(center.x, topCy + effectiveHeight * fillBotFrac)
+        scratchFillPath.moveTo(center.x, topCy + wallHeight * 0.42f)
+        scratchFillPath.lineTo(etX, etY + wallHeight * 0.42f)
+        scratchFillPath.lineTo(etX, etY + wallHeight * 0.64f)
+        scratchFillPath.lineTo(center.x, topCy + wallHeight * 0.64f)
         scratchFillPath.close()
         drawPath(scratchFillPath, color = flavor.fillingColor)
 
-        // 2. Curved outer sponge or baked pie crust wall prism
+        // 2. Curved outer sponge wall prism with cream/jam layer band
         val steps = 8
         scratchPath.reset()
         scratchFillPath.reset()
@@ -379,10 +388,10 @@ object CakeCanvasDrawer {
             val pyTop = topCy + cakeRy * sin(ang)
             if (s == 0) {
                 scratchPath.moveTo(px, pyTop)
-                scratchFillPath.moveTo(px, pyTop + effectiveHeight * fillTopFrac)
+                scratchFillPath.moveTo(px, pyTop + wallHeight * 0.42f)
             } else {
                 scratchPath.lineTo(px, pyTop)
-                scratchFillPath.lineTo(px, pyTop + effectiveHeight * fillTopFrac)
+                scratchFillPath.lineTo(px, pyTop + wallHeight * 0.42f)
             }
         }
         for (s in steps downTo 0) {
@@ -392,33 +401,29 @@ object CakeCanvasDrawer {
             val pyTop = topCy + cakeRy * sin(ang)
             val pyBot = botCy + cakeRy * sin(ang)
             scratchPath.lineTo(px, pyBot)
-            scratchFillPath.lineTo(px, pyTop + effectiveHeight * fillBotFrac)
+            scratchFillPath.lineTo(px, pyTop + wallHeight * 0.64f)
         }
         scratchPath.close()
         scratchFillPath.close()
         drawPath(scratchPath, color = flavor.sideColor)
-        if (!isPie) {
-            drawPath(scratchFillPath, color = flavor.fillingColor)
-        }
+        drawPath(scratchFillPath, color = flavor.fillingColor)
         drawPath(scratchPath, color = outlineColor.copy(alpha = 0.50f), style = Stroke(width = 1.4f))
 
-        // 3. Procedural drooping icing texture layer for cakes (pies use crimped golden crust rim below)
-        if (!isPie) {
-            drawProceduralDroopingIcing(
-                center = center,
-                cakeRx = cakeRx,
-                cakeRy = cakeRy,
-                topCy = topCy,
-                wallHeight = effectiveHeight,
-                startAngle = startAngle,
-                sweepAngle = sweepAngle,
-                flavor = flavor,
-                droopProgress = icingDroopProgress.coerceIn(0.05f, 1.25f),
-                seed = seed
-            )
-        }
+        // 3. Procedural drooping icing texture layer along the curved & radial side walls
+        drawProceduralDroopingIcing(
+            center = center,
+            cakeRx = cakeRx,
+            cakeRy = cakeRy,
+            topCy = topCy,
+            wallHeight = wallHeight,
+            startAngle = startAngle,
+            sweepAngle = sweepAngle,
+            flavor = flavor,
+            droopProgress = icingDroopProgress.coerceIn(0.05f, 1.25f),
+            seed = seed
+        )
 
-        // 4. Top elliptical frosting/filling wedge + crisp subtle contour
+        // 4. Top elliptical frosting wedge + crisp subtle contour
         drawArc(
             color = flavor.topColor,
             startAngle = startAngle,
@@ -437,161 +442,711 @@ object CakeCanvasDrawer {
             style = Stroke(width = 1.5f)
         )
 
-        if (isPie) {
-            drawPieLatticeAndCrimpedRim(
-                center = center,
-                cakeRx = cakeRx,
-                cakeRy = cakeRy,
-                topCy = topCy,
-                startAngle = startAngle,
-                sweepAngle = sweepAngle,
-                flavor = flavor
-            )
-        } else {
-            // 5. Glossy icing surface sheen arc
-            val insetRx = cakeRx * 0.85f
-            val insetRy = cakeRy * 0.85f
-            drawArc(
-                color = flavor.frostingColor.copy(alpha = 0.54f),
-                startAngle = startAngle + 5f,
-                sweepAngle = sweepAngle - 10f,
-                useCenter = false,
-                topLeft = Offset(center.x - insetRx, topCy - insetRy),
-                size = Size(insetRx * 2f, insetRy * 2f),
-                style = Stroke(width = (cakeRx * 0.085f).coerceAtLeast(1.7f), cap = StrokeCap.Round)
-            )
-        }
+        // 5. Glossy icing surface sheen arc
+        val insetRx = cakeRx * 0.85f
+        val insetRy = cakeRy * 0.85f
+        drawArc(
+            color = flavor.frostingColor.copy(alpha = 0.54f),
+            startAngle = startAngle + 5f,
+            sweepAngle = sweepAngle - 10f,
+            useCenter = false,
+            topLeft = Offset(center.x - insetRx, topCy - insetRy),
+            size = Size(insetRx * 2f, insetRy * 2f),
+            style = Stroke(width = (cakeRx * 0.085f).coerceAtLeast(1.7f), cap = StrokeCap.Round)
+        )
 
         // 6. 3D-positioned garnish
         val midAngle = startAngle + sweepAngle * 0.5f
         val midRad = midAngle * DEG_TO_RAD
-        val garnishRadiusFactor = if (isPie) 0.48f else 0.55f
         val garnishCenter = Offset(
-            x = center.x + cakeRx * garnishRadiusFactor * cos(midRad),
-            y = topCy + cakeRy * garnishRadiusFactor * sin(midRad)
+            x = center.x + cakeRx * 0.55f * cos(midRad),
+            y = topCy + cakeRy * 0.55f * sin(midRad)
         )
         drawGarnish(
             center = garnishCenter,
-            size = cakeRx * (if (isPie) 0.19f else 0.21f),
+            size = cakeRx * 0.21f,
             angleDeg = midAngle + 90f,
             flavor = flavor
         )
     }
 
-    private fun DrawScope.drawPieLatticeAndCrimpedRim(
+    /**
+     * Renders an unmistakable 3D artisanal pie wedge with a shallow profile, tapered or fluted
+     * pastry crust shell, U-shaped crust cross-section cradling thick filling, and style-accurate
+     * real-life tops (scalloped lattice, open crimped custard/pecan, baked dome with steam vents,
+     * or fluted French patisserie tart).
+     */
+    private fun DrawScope.draw3DPieWedgePrism(
         center: Offset,
         cakeRx: Float,
-        cakeRy: Float,
-        topCy: Float,
+        wallHeight: Float,
         startAngle: Float,
         sweepAngle: Float,
         flavor: CakeFlavor
     ) {
-        val crustBase = flavor.sideColor
-        val crustLight = lerp(crustBase, Color.White, 0.28f)
-        val crustDark = lerp(crustBase, Color.Black, 0.22f)
-
-        // Optional woven golden lattice pastry strips on fruit/nut/spiced pies
-        val hasLattice = when (flavor.garnishStyle) {
-            GarnishStyle.CITRUS,
-            GarnishStyle.STRAWBERRY,
-            GarnishStyle.BERRY,
-            GarnishStyle.SPRINKLES,
-            GarnishStyle.CHOC_CURL -> true
-            GarnishStyle.CREAM_SWIRL,
-            GarnishStyle.MINT_LEAF,
-            GarnishStyle.MACARON_DOT -> false
-        }
-
-        if (hasLattice) {
-            val stripW = (cakeRx * 0.075f).coerceAtLeast(1.6f)
-            val rad1 = (startAngle + sweepAngle * 0.22f) * DEG_TO_RAD
-            val rad2 = (startAngle + sweepAngle * 0.78f) * DEG_TO_RAD
-            val radMid = (startAngle + sweepAngle * 0.50f) * DEG_TO_RAD
-
-            // Inner curved pastry ribbon
-            val innerR1 = cakeRx * 0.44f
-            val innerRy1 = cakeRy * 0.44f
-            drawArc(
-                color = crustLight.copy(alpha = 0.86f),
-                startAngle = startAngle + 5f,
-                sweepAngle = sweepAngle - 10f,
-                useCenter = false,
-                topLeft = Offset(center.x - innerR1, topCy - innerRy1),
-                size = Size(innerR1 * 2f, innerRy1 * 2f),
-                style = Stroke(width = stripW, cap = StrokeCap.Round)
-            )
-            // Outer cross-ribbon
-            val innerR2 = cakeRx * 0.68f
-            val innerRy2 = cakeRy * 0.68f
-            drawArc(
-                color = crustBase.copy(alpha = 0.90f),
-                startAngle = startAngle + 6f,
-                sweepAngle = sweepAngle - 12f,
-                useCenter = false,
-                topLeft = Offset(center.x - innerR2, topCy - innerRy2),
-                size = Size(innerR2 * 2f, innerRy2 * 2f),
-                style = Stroke(width = stripW, cap = StrokeCap.Round)
-            )
-            // Radial lattice spokes
-            drawLine(
-                color = crustLight.copy(alpha = 0.88f),
-                start = Offset(center.x + cakeRx * 0.20f * cos(rad1), topCy + cakeRy * 0.20f * sin(rad1)),
-                end = Offset(center.x + cakeRx * 0.88f * cos(radMid), topCy + cakeRy * 0.88f * sin(radMid)),
-                strokeWidth = stripW * 0.9f,
-                cap = StrokeCap.Round
-            )
-            drawLine(
-                color = crustBase.copy(alpha = 0.90f),
-                start = Offset(center.x + cakeRx * 0.20f * cos(rad2), topCy + cakeRy * 0.20f * sin(rad2)),
-                end = Offset(center.x + cakeRx * 0.88f * cos(radMid), topCy + cakeRy * 0.88f * sin(radMid)),
-                strokeWidth = stripW * 0.9f,
-                cap = StrokeCap.Round
-            )
+        val crustStyle = if (flavor.pieCrustStyle == PieCrustStyle.NONE) {
+            PieCrustStyle.SCALLOPED_OPEN
         } else {
-            // Glossy custard sheen arc inside crust rim
-            val insetRx = cakeRx * 0.72f
-            val insetRy = cakeRy * 0.72f
+            flavor.pieCrustStyle
+        }
+        val isFlutedTart = crustStyle == PieCrustStyle.FLUTED_TART
+        val isDome = crustStyle == PieCrustStyle.BAKED_DOME
+
+        val pieHeight = when (crustStyle) {
+            PieCrustStyle.FLUTED_TART -> wallHeight * 0.44f
+            PieCrustStyle.BAKED_DOME -> wallHeight * 0.50f
+            else -> wallHeight * 0.47f
+        }
+        val botCy = center.y + wallHeight * 0.55f
+        val topCy = botCy - pieHeight
+
+        val topRx = if (isFlutedTart) cakeRx * 0.99f else cakeRx * 1.03f
+        val topRy = topRx * TILT_Y
+        val botRx = if (isFlutedTart) cakeRx * 0.91f else cakeRx * 0.78f
+        val botRy = botRx * TILT_Y
+
+        val crustBase = flavor.sideColor
+        val crustWarm = lerp(crustBase, Color(0xFFFFE0A3), 0.30f)
+        val crustDark = lerp(crustBase, Color(0xFF4B2406), 0.32f)
+        val outlineColor = lerp(crustBase, Color.Black, 0.34f)
+        val leftCrustColor = lerp(crustBase, Color.Black, 0.14f)
+        val rightCrustColor = lerp(crustBase, Color(0xFFFFE5B8), 0.14f)
+
+        val a1Rad = startAngle * DEG_TO_RAD
+        val a2Rad = (startAngle + sweepAngle) * DEG_TO_RAD
+        val cos1 = cos(a1Rad)
+        val sin1 = sin(a1Rad)
+        val cos2 = cos(a2Rad)
+        val sin2 = sin(a2Rad)
+
+        val stX = center.x + topRx * cos1
+        val stY = topCy + topRy * sin1
+        val sbX = center.x + botRx * cos1
+        val sbY = botCy + botRy * sin1
+
+        val etX = center.x + topRx * cos2
+        val etY = topCy + topRy * sin2
+        val ebX = center.x + botRx * cos2
+        val ebY = botCy + botRy * sin2
+
+        // 1. Tapered radial cut faces showing bottom + outer pastry crust cradling rich filling
+        val fillInsetTop = 0.87f
+        val fillInsetBot = 0.84f
+        val fillTopDrop = pieHeight * (if (isDome) 0.22f else 0.08f)
+        val fillBotLift = pieHeight * 0.24f
+
+        // Start-edge cut face (crust shell + nestled filling cavity)
+        scratchPath.reset()
+        scratchPath.moveTo(center.x, topCy)
+        scratchPath.lineTo(stX, stY)
+        scratchPath.lineTo(sbX, sbY)
+        scratchPath.lineTo(center.x, botCy)
+        scratchPath.close()
+        drawPath(scratchPath, color = leftCrustColor)
+
+        scratchFillPath.reset()
+        scratchFillPath.moveTo(center.x, topCy + fillTopDrop)
+        scratchFillPath.lineTo(center.x + topRx * fillInsetTop * cos1, topCy + topRy * fillInsetTop * sin1 + fillTopDrop)
+        scratchFillPath.lineTo(center.x + botRx * fillInsetBot * cos1, botCy + botRy * fillInsetBot * sin1 - fillBotLift)
+        scratchFillPath.lineTo(center.x, botCy - fillBotLift)
+        scratchFillPath.close()
+        drawPath(scratchFillPath, color = flavor.fillingColor)
+        drawPath(
+            scratchFillPath,
+            color = lerp(flavor.fillingColor, Color.Black, 0.22f).copy(alpha = 0.45f),
+            style = Stroke(width = 1.1f)
+        )
+
+        // End-edge cut face (crust shell + nestled filling cavity)
+        scratchPath.reset()
+        scratchPath.moveTo(center.x, topCy)
+        scratchPath.lineTo(etX, etY)
+        scratchPath.lineTo(ebX, ebY)
+        scratchPath.lineTo(center.x, botCy)
+        scratchPath.close()
+        drawPath(scratchPath, color = rightCrustColor)
+
+        scratchFillPath.reset()
+        scratchFillPath.moveTo(center.x, topCy + fillTopDrop)
+        scratchFillPath.lineTo(center.x + topRx * fillInsetTop * cos2, topCy + topRy * fillInsetTop * sin2 + fillTopDrop)
+        scratchFillPath.lineTo(center.x + botRx * fillInsetBot * cos2, botCy + botRy * fillInsetBot * sin2 - fillBotLift)
+        scratchFillPath.lineTo(center.x, botCy - fillBotLift)
+        scratchFillPath.close()
+        drawPath(scratchFillPath, color = flavor.fillingColor)
+        drawPath(
+            scratchFillPath,
+            color = lerp(flavor.fillingColor, Color.Black, 0.22f).copy(alpha = 0.45f),
+            style = Stroke(width = 1.1f)
+        )
+
+        // 2. Curved outer tapered pastry crust wall
+        val wallSteps = 10
+        scratchPath.reset()
+        for (s in 0..wallSteps) {
+            val f = s.toFloat() / wallSteps
+            val ang = (startAngle + sweepAngle * f) * DEG_TO_RAD
+            val px = center.x + topRx * cos(ang)
+            val py = topCy + topRy * sin(ang)
+            if (s == 0) scratchPath.moveTo(px, py) else scratchPath.lineTo(px, py)
+        }
+        for (s in wallSteps downTo 0) {
+            val f = s.toFloat() / wallSteps
+            val ang = (startAngle + sweepAngle * f) * DEG_TO_RAD
+            val px = center.x + botRx * cos(ang)
+            val py = botCy + botRy * sin(ang)
+            scratchPath.lineTo(px, py)
+        }
+        scratchPath.close()
+        drawPath(scratchPath, color = crustBase)
+
+        // Vertical fluted ridges on FLUTED_TART walls, or warm baked bottom gradient on flared pie walls
+        if (isFlutedTart) {
+            val fluteCount = 6
+            for (i in 0 until fluteCount) {
+                val f = (i + 0.5f) / fluteCount
+                val ang = (startAngle + sweepAngle * f) * DEG_TO_RAD
+                val xTop = center.x + topRx * 0.995f * cos(ang)
+                val yTop = topCy + topRy * 0.995f * sin(ang)
+                val xBot = center.x + botRx * 0.995f * cos(ang)
+                val yBot = botCy + botRy * 0.995f * sin(ang)
+                drawLine(
+                    color = if (i % 2 == 0) crustWarm.copy(alpha = 0.65f) else crustDark.copy(alpha = 0.36f),
+                    start = Offset(xTop, yTop),
+                    end = Offset(xBot, yBot),
+                    strokeWidth = (topRx * 0.085f).coerceAtLeast(1.8f),
+                    cap = StrokeCap.Round
+                )
+            }
+        } else {
+            // Subtle warm toasted crust shadow near base of flared pan wall
             drawArc(
-                color = flavor.frostingColor.copy(alpha = 0.50f),
-                startAngle = startAngle + 7f,
-                sweepAngle = sweepAngle - 14f,
+                color = crustDark.copy(alpha = 0.28f),
+                startAngle = startAngle + 2f,
+                sweepAngle = sweepAngle - 4f,
                 useCenter = false,
-                topLeft = Offset(center.x - insetRx, topCy - insetRy),
-                size = Size(insetRx * 2f, insetRy * 2f),
-                style = Stroke(width = (cakeRx * 0.08f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
+                topLeft = Offset(center.x - botRx * 1.02f, botCy - botRy * 1.02f),
+                size = Size(botRx * 2.04f, botRy * 2.04f),
+                style = Stroke(width = (pieHeight * 0.28f).coerceAtLeast(2f), cap = StrokeCap.Round)
             )
         }
+        drawPath(scratchPath, color = outlineColor.copy(alpha = 0.55f), style = Stroke(width = 1.4f))
 
-        // Scalloped / crimped golden pie crust rim along outer curved edge
-        val rimRx = cakeRx * 0.95f
-        val rimRy = cakeRy * 0.95f
-        val crimpCount = 4
-        val crimpRadius = (cakeRx * 0.115f).coerceAtLeast(2.2f)
+        // 3. Top face tailored to each real-life pie style
+        val innerRx = topRx * 0.89f
+        val innerRy = topRy * 0.89f
+        val midAngle = startAngle + sweepAngle * 0.5f
+        val midRad = midAngle * DEG_TO_RAD
+
+        when (crustStyle) {
+            PieCrustStyle.BAKED_DOME -> {
+                // Full golden pastry dome lid
+                drawArc(
+                    color = flavor.topColor,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = true,
+                    topLeft = Offset(center.x - topRx, topCy - topRy),
+                    size = Size(topRx * 2f, topRy * 2f)
+                )
+                // Soft golden-brown baked dome puff highlight in center of wedge
+                val domeCenter = Offset(
+                    x = center.x + topRx * 0.50f * cos(midRad),
+                    y = topCy + topRy * 0.50f * sin(midRad)
+                )
+                drawCircle(
+                    color = lerp(flavor.topColor, Color(0xFFFFF0C8), 0.34f).copy(alpha = 0.65f),
+                    radius = topRx * 0.24f,
+                    center = domeCenter
+                )
+                drawArc(
+                    color = outlineColor.copy(alpha = 0.45f),
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = true,
+                    topLeft = Offset(center.x - topRx, topCy - topRy),
+                    size = Size(topRx * 2f, topRy * 2f),
+                    style = Stroke(width = 1.4f)
+                )
+                // Curved steam-vent slashes letting colorful filling peek out
+                drawDomeSteamVents(
+                    center = center,
+                    topRx = topRx,
+                    topRy = topRy,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    flavor = flavor,
+                    crustDark = crustDark
+                )
+                // Braided / twisted golden crust rim
+                drawBraidedPieRim(
+                    center = center,
+                    rimRx = topRx * 0.94f,
+                    rimRy = topRy * 0.94f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    crustBase = crustBase,
+                    crustWarm = crustWarm,
+                    crustDark = crustDark
+                )
+            }
+
+            PieCrustStyle.SCALLOPED_LATTICE -> {
+                // Recessed glossy jewel filling inside outer crust rim
+                drawArc(
+                    color = flavor.topColor,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = true,
+                    topLeft = Offset(center.x - innerRx, topCy - innerRy),
+                    size = Size(innerRx * 2f, innerRy * 2f)
+                )
+                // Filling depth shadow against crust wall
+                drawArc(
+                    color = lerp(flavor.fillingColor, Color.Black, 0.25f).copy(alpha = 0.42f),
+                    startAngle = startAngle + 2f,
+                    sweepAngle = sweepAngle - 4f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - innerRx * 0.94f, topCy - innerRy * 0.94f),
+                    size = Size(innerRx * 1.88f, innerRy * 1.88f),
+                    style = Stroke(width = (topRx * 0.08f).coerceAtLeast(1.6f))
+                )
+                // Clipped crisscross golden woven lattice strips
+                drawWovenLatticeStrips(
+                    center = center,
+                    innerRx = innerRx,
+                    innerRy = innerRy,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    crustBase = crustBase,
+                    crustWarm = crustWarm,
+                    crustDark = crustDark
+                )
+                drawArc(
+                    color = outlineColor.copy(alpha = 0.40f),
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = true,
+                    topLeft = Offset(center.x - innerRx, topCy - innerRy),
+                    size = Size(innerRx * 2f, innerRy * 2f),
+                    style = Stroke(width = 1.2f)
+                )
+                // Wavy scalloped crimped outer crust rim
+                drawScallopedPieRim(
+                    center = center,
+                    rimRx = topRx * 0.95f,
+                    rimRy = topRy * 0.95f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    crustBase = crustBase,
+                    crustWarm = crustWarm,
+                    crustDark = crustDark
+                )
+            }
+
+            PieCrustStyle.SCALLOPED_OPEN -> {
+                // Open glossy filling cradled inside flared scalloped crust
+                drawArc(
+                    color = flavor.topColor,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = true,
+                    topLeft = Offset(center.x - innerRx, topCy - innerRy),
+                    size = Size(innerRx * 2f, innerRy * 2f)
+                )
+                // Glossy surface reflection
+                drawArc(
+                    color = flavor.frostingColor.copy(alpha = 0.48f),
+                    startAngle = startAngle + 7f,
+                    sweepAngle = sweepAngle - 14f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - innerRx * 0.72f, topCy - innerRy * 0.72f),
+                    size = Size(innerRx * 1.44f, innerRy * 1.44f),
+                    style = Stroke(width = (topRx * 0.075f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
+                )
+                drawArc(
+                    color = outlineColor.copy(alpha = 0.38f),
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = true,
+                    topLeft = Offset(center.x - innerRx, topCy - innerRy),
+                    size = Size(innerRx * 2f, innerRy * 2f),
+                    style = Stroke(width = 1.2f)
+                )
+                // Wavy scalloped outer crust rim
+                drawScallopedPieRim(
+                    center = center,
+                    rimRx = topRx * 0.95f,
+                    rimRy = topRy * 0.95f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    crustBase = crustBase,
+                    crustWarm = crustWarm,
+                    crustDark = crustDark
+                )
+                // Authentic open-pie toppings: pecans on pecan pies, whipped rosettes on cream pies
+                if (flavor == CakeFlavor.PECAN_CARAMEL_PIE || flavor == CakeFlavor.MEXICAN_CHOC_PECAN_PIE) {
+                    drawPecanHalvesTopping(
+                        center = center,
+                        innerRx = innerRx,
+                        innerRy = innerRy,
+                        topCy = topCy,
+                        startAngle = startAngle,
+                        sweepAngle = sweepAngle,
+                        nutColor = flavor.garnishColor
+                    )
+                } else {
+                    val garnishCenter = Offset(
+                        x = center.x + innerRx * 0.56f * cos(midRad),
+                        y = topCy + innerRy * 0.56f * sin(midRad)
+                    )
+                    drawGarnish(
+                        center = garnishCenter,
+                        size = topRx * 0.20f,
+                        angleDeg = midAngle + 90f,
+                        flavor = flavor
+                    )
+                }
+            }
+
+            PieCrustStyle.FLUTED_TART, PieCrustStyle.NONE -> {
+                // Smooth mirror-gloss tart filling inside crisp fluted collar
+                drawArc(
+                    color = flavor.topColor,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = true,
+                    topLeft = Offset(center.x - innerRx, topCy - innerRy),
+                    size = Size(innerRx * 2f, innerRy * 2f)
+                )
+                // Mirror patisserie glaze arc
+                drawArc(
+                    color = flavor.frostingColor.copy(alpha = 0.55f),
+                    startAngle = startAngle + 6f,
+                    sweepAngle = sweepAngle - 12f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - innerRx * 0.74f, topCy - innerRy * 0.74f),
+                    size = Size(innerRx * 1.48f, innerRy * 1.48f),
+                    style = Stroke(width = (topRx * 0.08f).coerceAtLeast(1.6f), cap = StrokeCap.Round)
+                )
+                // Signature blister spots on Pastel de Nata or cinnamon dusting on Melktert
+                if (flavor == CakeFlavor.PASTEL_DE_NATA_PIE) {
+                    for (b in 0..2) {
+                        val bAng = (startAngle + sweepAngle * (0.28f + b * 0.22f)) * DEG_TO_RAD
+                        val bDist = if (b == 1) 0.48f else 0.64f
+                        drawOval(
+                            color = Color(0xFF5A2708).copy(alpha = 0.65f),
+                            topLeft = Offset(
+                                center.x + innerRx * bDist * cos(bAng) - topRx * 0.07f,
+                                topCy + innerRy * bDist * sin(bAng) - topRx * 0.05f
+                            ),
+                            size = Size(topRx * 0.14f, topRx * 0.10f)
+                        )
+                    }
+                } else {
+                    val garnishCenter = Offset(
+                        x = center.x + innerRx * 0.54f * cos(midRad),
+                        y = topCy + innerRy * 0.54f * sin(midRad)
+                    )
+                    drawGarnish(
+                        center = garnishCenter,
+                        size = topRx * 0.19f,
+                        angleDeg = midAngle + 90f,
+                        flavor = flavor
+                    )
+                }
+                // Crisp fluted golden tart collar rim
+                drawFlutedTartRim(
+                    center = center,
+                    rimRx = topRx * 0.945f,
+                    rimRy = topRy * 0.945f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    crustBase = crustBase,
+                    crustWarm = crustWarm,
+                    crustDark = crustDark
+                )
+            }
+        }
+    }
+
+    private fun DrawScope.drawWovenLatticeStrips(
+        center: Offset,
+        innerRx: Float,
+        innerRy: Float,
+        topCy: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+        crustBase: Color,
+        crustWarm: Color,
+        crustDark: Color
+    ) {
+        scratchClipPath.reset()
+        scratchClipPath.moveTo(center.x, topCy)
+        val clipSteps = 8
+        for (s in 0..clipSteps) {
+            val f = s.toFloat() / clipSteps
+            val ang = (startAngle + sweepAngle * f) * DEG_TO_RAD
+            scratchClipPath.lineTo(center.x + innerRx * cos(ang), topCy + innerRy * sin(ang))
+        }
+        scratchClipPath.close()
+
+        val midRad = (startAngle + sweepAngle * 0.5f) * DEG_TO_RAD
+        val dirX = cos(midRad)
+        val dirY = sin(midRad)
+        val perpX = -dirY
+        val perpY = dirX
+        val stripWidth = (innerRx * 0.125f).coerceAtLeast(2.4f)
+
+        clipPath(scratchClipPath) {
+            // Diagonal Set A (+32 degrees across wedge)
+            val angA = midRad + 0.56f
+            val ax = cos(angA)
+            val ay = sin(angA)
+            val pxA = -ay
+            val pyA = ax
+            for (i in -1..1) {
+                val offset = i * innerRx * 0.30f
+                val cx = center.x + dirX * innerRx * 0.54f + pxA * offset
+                val cy = topCy + dirY * innerRy * 0.54f + pyA * offset * TILT_Y
+                val start = Offset(cx - ax * innerRx * 0.85f, cy - ay * innerRy * 0.85f)
+                val end = Offset(cx + ax * innerRx * 0.85f, cy + ay * innerRy * 0.85f)
+                drawLine(color = crustDark.copy(alpha = 0.65f), start = start, end = end, strokeWidth = stripWidth * 1.24f)
+                drawLine(color = crustBase, start = start, end = end, strokeWidth = stripWidth)
+                drawLine(color = crustWarm.copy(alpha = 0.85f), start = start, end = end, strokeWidth = stripWidth * 0.45f)
+            }
+
+            // Diagonal Set B (-32 degrees crossing Set A)
+            val angB = midRad - 0.56f
+            val bx = cos(angB)
+            val by = sin(angB)
+            val pxB = -by
+            val pyB = bx
+            for (i in -1..1) {
+                val offset = i * innerRx * 0.30f
+                val cx = center.x + dirX * innerRx * 0.54f + pxB * offset + perpX * innerRx * 0.02f
+                val cy = topCy + dirY * innerRy * 0.54f + pyB * offset * TILT_Y + perpY * innerRy * 0.02f
+                val start = Offset(cx - bx * innerRx * 0.85f, cy - by * innerRy * 0.85f)
+                val end = Offset(cx + bx * innerRx * 0.85f, cy + by * innerRy * 0.85f)
+                drawLine(color = crustDark.copy(alpha = 0.65f), start = start, end = end, strokeWidth = stripWidth * 1.24f)
+                drawLine(color = crustWarm, start = start, end = end, strokeWidth = stripWidth)
+                drawLine(color = Color.White.copy(alpha = 0.22f), start = start, end = end, strokeWidth = stripWidth * 0.35f)
+            }
+        }
+    }
+
+    private fun DrawScope.drawDomeSteamVents(
+        center: Offset,
+        topRx: Float,
+        topRy: Float,
+        topCy: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+        flavor: CakeFlavor,
+        crustDark: Color
+    ) {
+        val midAngle = startAngle + sweepAngle * 0.5f
+        val slashAngles = floatArrayOf(midAngle - 13f, midAngle + 11f)
+        val slashRadii = floatArrayOf(0.58f, 0.46f)
+        for (i in slashAngles.indices) {
+            val ang = slashAngles[i]
+            val rad = ang * DEG_TO_RAD
+            val vx = center.x + topRx * slashRadii[i] * cos(rad)
+            val vy = topCy + topRy * slashRadii[i] * sin(rad)
+            val slashW = topRx * 0.19f
+            val slashH = topRx * 0.085f
+            rotate(degrees = ang + 18f, pivot = Offset(vx, vy)) {
+                drawOval(
+                    color = crustDark,
+                    topLeft = Offset(vx - slashW * 0.58f, vy - slashH * 0.58f),
+                    size = Size(slashW * 1.16f, slashH * 1.16f)
+                )
+                drawOval(
+                    color = flavor.fillingColor,
+                    topLeft = Offset(vx - slashW * 0.48f, vy - slashH * 0.45f),
+                    size = Size(slashW * 0.96f, slashH * 0.90f)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.42f),
+                    radius = slashH * 0.18f,
+                    center = Offset(vx - slashW * 0.14f, vy - slashH * 0.10f)
+                )
+            }
+        }
+    }
+
+    private fun DrawScope.drawScallopedPieRim(
+        center: Offset,
+        rimRx: Float,
+        rimRy: Float,
+        topCy: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+        crustBase: Color,
+        crustWarm: Color,
+        crustDark: Color
+    ) {
+        val crimpRadius = (rimRx * 0.125f).coerceAtLeast(2.3f)
         drawArc(
             color = crustDark.copy(alpha = 0.55f),
             startAngle = startAngle + 2f,
             sweepAngle = sweepAngle - 4f,
             useCenter = false,
-            topLeft = Offset(center.x - rimRx, topCy - rimRy + cakeRx * 0.02f),
+            topLeft = Offset(center.x - rimRx, topCy - rimRy + rimRx * 0.025f),
             size = Size(rimRx * 2f, rimRy * 2f),
-            style = Stroke(width = crimpRadius * 1.45f, cap = StrokeCap.Round)
+            style = Stroke(width = crimpRadius * 1.48f, cap = StrokeCap.Round)
         )
+        drawArc(
+            color = crustBase,
+            startAngle = startAngle + 2f,
+            sweepAngle = sweepAngle - 4f,
+            useCenter = false,
+            topLeft = Offset(center.x - rimRx, topCy - rimRy),
+            size = Size(rimRx * 2f, rimRy * 2f),
+            style = Stroke(width = crimpRadius * 1.22f, cap = StrokeCap.Round)
+        )
+        val crimpCount = 4
         for (i in 0 until crimpCount) {
             val f = (i + 0.5f) / crimpCount
             val ang = (startAngle + sweepAngle * f) * DEG_TO_RAD
-            val cx = center.x + rimRx * cos(ang)
-            val cy = topCy + rimRy * sin(ang)
+            val cx = center.x + rimRx * 1.015f * cos(ang)
+            val cy = topCy + rimRy * 1.015f * sin(ang)
             drawCircle(
                 color = crustBase,
                 radius = crimpRadius,
                 center = Offset(cx, cy)
             )
             drawCircle(
-                color = crustLight.copy(alpha = 0.75f),
+                color = crustWarm.copy(alpha = 0.85f),
                 radius = crimpRadius * 0.58f,
-                center = Offset(cx - crimpRadius * 0.18f, cy - crimpRadius * 0.18f)
+                center = Offset(cx - crimpRadius * 0.16f, cy - crimpRadius * 0.16f)
             )
+        }
+    }
+
+    private fun DrawScope.drawBraidedPieRim(
+        center: Offset,
+        rimRx: Float,
+        rimRy: Float,
+        topCy: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+        crustBase: Color,
+        crustWarm: Color,
+        crustDark: Color
+    ) {
+        val braidCount = 6
+        val braidW = (rimRx * 0.22f).coerceAtLeast(4.2f)
+        val braidH = (rimRx * 0.12f).coerceAtLeast(2.4f)
+        drawArc(
+            color = crustDark.copy(alpha = 0.58f),
+            startAngle = startAngle + 2f,
+            sweepAngle = sweepAngle - 4f,
+            useCenter = false,
+            topLeft = Offset(center.x - rimRx, topCy - rimRy + rimRx * 0.02f),
+            size = Size(rimRx * 2f, rimRy * 2f),
+            style = Stroke(width = braidH * 1.35f, cap = StrokeCap.Round)
+        )
+        for (i in 0 until braidCount) {
+            val f = (i + 0.5f) / braidCount
+            val deg = startAngle + sweepAngle * f
+            val rad = deg * DEG_TO_RAD
+            val cx = center.x + rimRx * cos(rad)
+            val cy = topCy + rimRy * sin(rad)
+            rotate(degrees = deg + 42f, pivot = Offset(cx, cy)) {
+                drawOval(
+                    color = crustDark.copy(alpha = 0.45f),
+                    topLeft = Offset(cx - braidW * 0.54f, cy - braidH * 0.54f),
+                    size = Size(braidW * 1.08f, braidH * 1.08f)
+                )
+                drawOval(
+                    color = if (i % 2 == 0) crustBase else crustWarm,
+                    topLeft = Offset(cx - braidW * 0.5f, cy - braidH * 0.5f),
+                    size = Size(braidW, braidH)
+                )
+            }
+        }
+    }
+
+    private fun DrawScope.drawFlutedTartRim(
+        center: Offset,
+        rimRx: Float,
+        rimRy: Float,
+        topCy: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+        crustBase: Color,
+        crustWarm: Color,
+        crustDark: Color
+    ) {
+        val collarW = (rimRx * 0.11f).coerceAtLeast(2.2f)
+        drawArc(
+            color = crustDark.copy(alpha = 0.50f),
+            startAngle = startAngle + 1.5f,
+            sweepAngle = sweepAngle - 3f,
+            useCenter = false,
+            topLeft = Offset(center.x - rimRx, topCy - rimRy),
+            size = Size(rimRx * 2f, rimRy * 2f),
+            style = Stroke(width = collarW * 1.3f, cap = StrokeCap.Round)
+        )
+        drawArc(
+            color = crustBase,
+            startAngle = startAngle + 1.5f,
+            sweepAngle = sweepAngle - 3f,
+            useCenter = false,
+            topLeft = Offset(center.x - rimRx, topCy - rimRy),
+            size = Size(rimRx * 2f, rimRy * 2f),
+            style = Stroke(width = collarW, cap = StrokeCap.Round)
+        )
+        val flutes = 6
+        val toothR = collarW * 0.52f
+        for (i in 0 until flutes) {
+            val f = (i + 0.5f) / flutes
+            val ang = (startAngle + sweepAngle * f) * DEG_TO_RAD
+            val fx = center.x + rimRx * 1.02f * cos(ang)
+            val fy = topCy + rimRy * 1.02f * sin(ang)
+            drawCircle(color = crustWarm, radius = toothR, center = Offset(fx, fy))
+        }
+    }
+
+    private fun DrawScope.drawPecanHalvesTopping(
+        center: Offset,
+        innerRx: Float,
+        innerRy: Float,
+        topCy: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+        nutColor: Color
+    ) {
+        val nutHighlight = lerp(nutColor, Color(0xFFD99A4E), 0.35f)
+        val angles = floatArrayOf(0.28f, 0.72f, 0.50f)
+        val radii = floatArrayOf(0.64f, 0.64f, 0.38f)
+        val nutW = innerRx * 0.22f
+        val nutH = innerRx * 0.13f
+        for (i in angles.indices) {
+            val deg = startAngle + sweepAngle * angles[i]
+            val rad = deg * DEG_TO_RAD
+            val nx = center.x + innerRx * radii[i] * cos(rad)
+            val ny = topCy + innerRy * radii[i] * sin(rad)
+            rotate(degrees = deg + 90f, pivot = Offset(nx, ny)) {
+                drawOval(
+                    color = nutColor,
+                    topLeft = Offset(nx - nutW * 0.5f, ny - nutH * 0.5f),
+                    size = Size(nutW, nutH)
+                )
+                drawLine(
+                    color = nutHighlight,
+                    start = Offset(nx - nutW * 0.32f, ny),
+                    end = Offset(nx + nutW * 0.32f, ny),
+                    strokeWidth = (nutH * 0.22f).coerceAtLeast(1.2f),
+                    cap = StrokeCap.Round
+                )
+            }
         }
     }
 

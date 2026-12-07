@@ -5,6 +5,7 @@ import com.example.game.CakeFlavor
 import com.example.game.GameMode
 import com.example.game.Match6SortEngine
 import com.example.game.PastryType
+import com.example.game.PieCrustStyle
 import com.example.game.PlateState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -242,6 +243,7 @@ class Match6SortEngineTest {
 
         assertEquals("Should have 14 original + 25 new = 39 cakes", 39, cakes.size)
         assertEquals("Should have 25 artisanal pies", 25, pies.size)
+        assertTrue("Every pie should have a real-life PieCrustStyle", pies.all { it.pieCrustStyle != PieCrustStyle.NONE })
         assertEquals("All flavor IDs must be unique", CakeFlavor.entries.size, CakeFlavor.entries.map { it.id }.toSet().size)
 
         val unlockables = CakeFlavor.entries.filter { it.unlockLevel > 1 }
