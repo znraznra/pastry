@@ -23,6 +23,7 @@ import com.example.game.PastryType
 import com.example.game.PieCrustStyle
 import com.example.game.PlateState
 import com.example.game.TableTheme
+import com.example.game.TopDecorPattern
 import com.example.ui.theme.PatisserieColors
 import com.example.ui.theme.PatisserieTheme
 import kotlin.math.PI
@@ -442,7 +443,7 @@ object CakeCanvasDrawer {
             style = Stroke(width = 1.5f)
         )
 
-        // 5. Glossy icing surface sheen arc
+        // 5. Glossy icing surface sheen arc + signature top decor pattern
         val insetRx = cakeRx * 0.85f
         val insetRy = cakeRy * 0.85f
         drawArc(
@@ -453,6 +454,15 @@ object CakeCanvasDrawer {
             topLeft = Offset(center.x - insetRx, topCy - insetRy),
             size = Size(insetRx * 2f, insetRy * 2f),
             style = Stroke(width = (cakeRx * 0.085f).coerceAtLeast(1.7f), cap = StrokeCap.Round)
+        )
+        drawTopDecorPattern(
+            center = center,
+            rx = cakeRx * 0.92f,
+            ry = cakeRy * 0.92f,
+            topCy = topCy,
+            startAngle = startAngle,
+            sweepAngle = sweepAngle,
+            flavor = flavor
         )
 
         // 6. 3D-positioned garnish
@@ -678,6 +688,15 @@ object CakeCanvasDrawer {
                     flavor = flavor,
                     crustDark = crustDark
                 )
+                drawTopDecorPattern(
+                    center = center,
+                    rx = innerRx * 0.94f,
+                    ry = innerRy * 0.94f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    flavor = flavor
+                )
                 // Braided / twisted golden crust rim
                 drawBraidedPieRim(
                     center = center,
@@ -724,6 +743,15 @@ object CakeCanvasDrawer {
                     crustWarm = crustWarm,
                     crustDark = crustDark
                 )
+                drawTopDecorPattern(
+                    center = center,
+                    rx = innerRx * 0.90f,
+                    ry = innerRy * 0.90f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    flavor = flavor
+                )
                 drawArc(
                     color = outlineColor.copy(alpha = 0.40f),
                     startAngle = startAngle,
@@ -766,6 +794,15 @@ object CakeCanvasDrawer {
                     topLeft = Offset(center.x - innerRx * 0.72f, topCy - innerRy * 0.72f),
                     size = Size(innerRx * 1.44f, innerRy * 1.44f),
                     style = Stroke(width = (topRx * 0.075f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
+                )
+                drawTopDecorPattern(
+                    center = center,
+                    rx = innerRx * 0.92f,
+                    ry = innerRy * 0.92f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    flavor = flavor
                 )
                 drawArc(
                     color = outlineColor.copy(alpha = 0.38f),
@@ -833,21 +870,16 @@ object CakeCanvasDrawer {
                     size = Size(innerRx * 1.48f, innerRy * 1.48f),
                     style = Stroke(width = (topRx * 0.08f).coerceAtLeast(1.6f), cap = StrokeCap.Round)
                 )
-                // Signature blister spots on Pastel de Nata or cinnamon dusting on Melktert
-                if (flavor == CakeFlavor.PASTEL_DE_NATA_PIE) {
-                    for (b in 0..2) {
-                        val bAng = (startAngle + sweepAngle * (0.28f + b * 0.22f)) * DEG_TO_RAD
-                        val bDist = if (b == 1) 0.48f else 0.64f
-                        drawOval(
-                            color = Color(0xFF5A2708).copy(alpha = 0.65f),
-                            topLeft = Offset(
-                                center.x + innerRx * bDist * cos(bAng) - topRx * 0.07f,
-                                topCy + innerRy * bDist * sin(bAng) - topRx * 0.05f
-                            ),
-                            size = Size(topRx * 0.14f, topRx * 0.10f)
-                        )
-                    }
-                } else {
+                drawTopDecorPattern(
+                    center = center,
+                    rx = innerRx * 0.90f,
+                    ry = innerRy * 0.90f,
+                    topCy = topCy,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    flavor = flavor
+                )
+                if (flavor.topDecorPattern != TopDecorPattern.BLISTERED_CUSTARD) {
                     val garnishCenter = Offset(
                         x = center.x + innerRx * 0.54f * cos(midRad),
                         y = topCy + innerRy * 0.54f * sin(midRad)
@@ -1413,6 +1445,160 @@ object CakeCanvasDrawer {
             GarnishStyle.MACARON_DOT -> {
                 drawCircle(color = flavor.frostingColor, radius = size * 0.9f, center = center)
                 drawCircle(color = flavor.garnishColor, radius = size * 0.62f, center = center)
+            }
+            GarnishStyle.WHOLE_NUT_ALMOND -> {
+                rotate(degrees = angleDeg, pivot = center) {
+                    drawOval(
+                        color = lerp(flavor.garnishColor, Color.Black, 0.22f),
+                        topLeft = Offset(center.x - size * 0.78f, center.y - size * 0.46f),
+                        size = Size(size * 1.56f, size * 0.92f)
+                    )
+                    drawOval(
+                        color = flavor.garnishColor,
+                        topLeft = Offset(center.x - size * 0.68f, center.y - size * 0.38f),
+                        size = Size(size * 1.36f, size * 0.76f)
+                    )
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.45f),
+                        start = Offset(center.x - size * 0.35f, center.y - size * 0.08f),
+                        end = Offset(center.x + size * 0.35f, center.y - size * 0.08f),
+                        strokeWidth = (size * 0.14f).coerceAtLeast(1.1f),
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+            GarnishStyle.PISTACHIO_MOUND -> {
+                val r = size * 0.40f
+                drawCircle(color = Color(0xFF15803D), radius = r * 1.15f, center = center + Offset(-r * 0.7f, r * 0.45f))
+                drawCircle(color = Color(0xFF22C55E), radius = r, center = center + Offset(r * 0.72f, r * 0.40f))
+                drawCircle(color = Color(0xFF86EFAC), radius = r * 0.95f, center = center + Offset(0f, -r * 0.55f))
+                drawCircle(color = Color(0xFFFDE047), radius = r * 0.38f, center = center)
+            }
+            GarnishStyle.FIG_SLICE -> {
+                drawCircle(color = Color(0xFF581C87), radius = size * 0.95f, center = center)
+                drawCircle(color = Color(0xFFF43F5E), radius = size * 0.68f, center = center)
+                drawCircle(color = Color(0xFFFDE68A), radius = size * 0.26f, center = center)
+            }
+            GarnishStyle.BANANA_CARAMEL_SLICE -> {
+                drawCircle(color = Color(0xFF92400E), radius = size * 0.95f, center = center)
+                drawCircle(color = Color(0xFFFEF08A), radius = size * 0.74f, center = center)
+                drawCircle(color = Color(0xFFF59E0B), radius = size * 0.26f, center = center)
+            }
+        }
+    }
+
+    private fun DrawScope.drawTopDecorPattern(
+        center: Offset,
+        rx: Float,
+        ry: Float,
+        topCy: Float,
+        startAngle: Float,
+        sweepAngle: Float,
+        flavor: CakeFlavor
+    ) {
+        when (flavor.topDecorPattern) {
+            TopDecorPattern.CLASSIC_GLAZE -> Unit
+            TopDecorPattern.DRIZZLE_RIBBONS -> {
+                val strokeW = (rx * 0.068f).coerceAtLeast(1.5f)
+                val radii = floatArrayOf(0.42f, 0.62f, 0.80f)
+                for (rFrac in radii) {
+                    drawArc(
+                        color = flavor.frostingColor.copy(alpha = 0.86f),
+                        startAngle = startAngle + 5f,
+                        sweepAngle = sweepAngle - 10f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - rx * rFrac, topCy - ry * rFrac),
+                        size = Size(rx * 2f * rFrac, ry * 2f * rFrac),
+                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                    )
+                }
+            }
+            TopDecorPattern.SPECKLED_CRUMB -> {
+                val dotR = (rx * 0.042f).coerceAtLeast(1.3f)
+                val fAngles = floatArrayOf(0.22f, 0.45f, 0.72f, 0.34f, 0.62f, 0.80f)
+                val fRadii = floatArrayOf(0.38f, 0.74f, 0.44f, 0.60f, 0.78f, 0.64f)
+                for (i in fAngles.indices) {
+                    val ang = (startAngle + sweepAngle * fAngles[i]) * DEG_TO_RAD
+                    drawCircle(
+                        color = flavor.frostingColor.copy(alpha = 0.82f),
+                        radius = dotR,
+                        center = Offset(
+                            center.x + rx * fRadii[i] * cos(ang),
+                            topCy + ry * fRadii[i] * sin(ang)
+                        )
+                    )
+                }
+            }
+            TopDecorPattern.CRUMB_JEWELS -> {
+                val jewelR = (rx * 0.056f).coerceAtLeast(1.6f)
+                val fAngles = floatArrayOf(0.26f, 0.52f, 0.76f, 0.40f, 0.68f)
+                val fRadii = floatArrayOf(0.46f, 0.72f, 0.50f, 0.64f, 0.76f)
+                for (i in fAngles.indices) {
+                    val ang = (startAngle + sweepAngle * fAngles[i]) * DEG_TO_RAD
+                    val c = when (i % 3) {
+                        0 -> flavor.frostingColor
+                        1 -> flavor.garnishColor
+                        else -> lerp(flavor.frostingColor, Color.White, 0.4f)
+                    }
+                    drawCircle(
+                        color = c.copy(alpha = 0.90f),
+                        radius = jewelR,
+                        center = Offset(
+                            center.x + rx * fRadii[i] * cos(ang),
+                            topCy + ry * fRadii[i] * sin(ang)
+                        )
+                    )
+                }
+            }
+            TopDecorPattern.TWO_TONE_SWIRL -> {
+                // Contrasting half-wedge swirl ribbon so two-tone pastries pop immediately
+                drawArc(
+                    color = flavor.frostingColor.copy(alpha = 0.88f),
+                    startAngle = startAngle + sweepAngle * 0.46f,
+                    sweepAngle = sweepAngle * 0.48f,
+                    useCenter = true,
+                    topLeft = Offset(center.x - rx * 0.84f, topCy - ry * 0.84f),
+                    size = Size(rx * 1.68f, ry * 1.68f)
+                )
+            }
+            TopDecorPattern.BLISTERED_CUSTARD -> {
+                for (b in 0..2) {
+                    val bAng = (startAngle + sweepAngle * (0.28f + b * 0.22f)) * DEG_TO_RAD
+                    val bDist = if (b == 1) 0.48f else 0.66f
+                    drawOval(
+                        color = Color(0xFF5A2708).copy(alpha = 0.68f),
+                        topLeft = Offset(
+                            center.x + rx * bDist * cos(bAng) - rx * 0.08f,
+                            topCy + ry * bDist * sin(bAng) - rx * 0.055f
+                        ),
+                        size = Size(rx * 0.16f, rx * 0.11f)
+                    )
+                }
+            }
+            TopDecorPattern.SESAME_STAMP -> {
+                drawArc(
+                    color = flavor.sideColor.copy(alpha = 0.75f),
+                    startAngle = startAngle + 6f,
+                    sweepAngle = sweepAngle - 12f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - rx * 0.70f, topCy - ry * 0.70f),
+                    size = Size(rx * 1.40f, ry * 1.40f),
+                    style = Stroke(width = (rx * 0.05f).coerceAtLeast(1.2f))
+                )
+                val seedR = (rx * 0.036f).coerceAtLeast(1.2f)
+                val fAngles = floatArrayOf(0.24f, 0.50f, 0.76f, 0.36f, 0.64f)
+                val fRadii = floatArrayOf(0.42f, 0.76f, 0.42f, 0.62f, 0.62f)
+                for (i in fAngles.indices) {
+                    val ang = (startAngle + sweepAngle * fAngles[i]) * DEG_TO_RAD
+                    drawCircle(
+                        color = if (i % 2 == 0) Color(0xFFFFFAF0) else Color(0xFF3E2212),
+                        radius = seedR,
+                        center = Offset(
+                            center.x + rx * fRadii[i] * cos(ang),
+                            topCy + ry * fRadii[i] * sin(ang)
+                        )
+                    )
+                }
             }
         }
     }

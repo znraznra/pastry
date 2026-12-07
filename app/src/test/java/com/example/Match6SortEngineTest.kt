@@ -7,12 +7,14 @@ import com.example.game.Match6SortEngine
 import com.example.game.PastryType
 import com.example.game.PieCrustStyle
 import com.example.game.PlateState
+import com.example.game.TopDecorPattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import kotlin.math.abs
 
 class Match6SortEngineTest {
 
@@ -244,6 +246,7 @@ class Match6SortEngineTest {
         assertEquals("Should have 14 original + 25 new = 39 cakes", 39, cakes.size)
         assertEquals("Should have 25 artisanal pies", 25, pies.size)
         assertTrue("Every pie should have a real-life PieCrustStyle", pies.all { it.pieCrustStyle != PieCrustStyle.NONE })
+        assertTrue("No cake should use a pie crust silhouette", cakes.all { it.pieCrustStyle == PieCrustStyle.NONE })
         assertEquals("All flavor IDs must be unique", CakeFlavor.entries.size, CakeFlavor.entries.map { it.id }.toSet().size)
 
         val unlockables = CakeFlavor.entries.filter { it.unlockLevel > 1 }
@@ -252,5 +255,77 @@ class Match6SortEngineTest {
             (2..61).toSet(),
             unlockables.map { it.unlockLevel }.toSet()
         )
+    }
+
+    @Test
+    fun allPastriesAreVisuallyDistinct() {
+        val entries = CakeFlavor.entries
+        val signatures = entries.map {
+            listOf(
+                it.pastryType,
+                it.pieCrustStyle,
+                it.topDecorPattern,
+                it.garnishStyle,
+                it.topColor.value,
+                it.sideColor.value,
+                it.fillingColor.value
+            )
+        }
+        assertEquals(
+            "Every pastry must have a unique visual signature",
+            entries.size,
+            signatures.toSet().size
+        )
+
+        // Ensure no two flavors of the same silhouette look overly similar in color, and no cake & pie match palettes
+        val closePairs = mutableListOf<String>()
+        for (i in entries.indices) {
+            for (j in i + 1 until entries.size) {
+                val a = entries[i]
+                val b = entries[j]
+                val topDiff = colorDistance(a.topColor, b.topColor)
+                val sideDiff = colorDistance(a.sideColor, b.sideColor)
+                val fillDiff = colorDistance(a.fillingColor, b.fillingColor)
+                val maxDiff = maxOf(topDiff, sideDiff, fillDiff)
+
+                val sameSilhouetteAndDecor =
+                    a.pastryType == b.pastryType &&
+                        a.pieCrustStyle == b.pieCrustStyle &&
+                        a.topDecorPattern == b.topDecorPattern &&
+                        a.garnishStyle == b.garnishStyle
+                if (sameSilhouetteAndDecor && maxDiff <= 0.14f) {
+                    closePairs += "${a.name} & ${b.name} (same decor, maxDiff=$maxDiff)"
+                }
+
+                val sameSilhouetteAndPattern =
+                    a.pastryType == b.pastryType &&
+                        a.pieCrustStyle == b.pieCrustStyle &&
+                        a.topDecorPattern == b.topDecorPattern
+                if (sameSilhouetteAndPattern && topDiff < 0.08f && fillDiff < 0.08f) {
+                    closePairs += "${a.name} & ${b.name} (same silhouette/pattern palette, topDiff=$topDiff, fillDiff=$fillDiff)"
+                }
+
+                if (a.pastryType != b.pastryType && topDiff < 0.07f && sideDiff < 0.07f && fillDiff < 0.07f) {
+                    closePairs += "${a.name} & ${b.name} (cake/pie palette too close, maxDiff=$maxDiff)"
+                }
+            }
+        }
+        assertTrue(
+            "Found visually similar pastry pairs:\n${closePairs.joinToString("\n")}",
+            closePairs.isEmpty()
+        )
+
+        // Verify baked dome pies all differ in pattern, garnish, or color
+        val domes = entries.filter { it.pieCrustStyle == PieCrustStyle.BAKED_DOME }
+        assertTrue(domes.size >= 4)
+        assertEquals(
+            "All baked dome pies must have distinct visual signatures",
+            domes.size,
+            domes.map { Triple(it.topDecorPattern, it.garnishStyle, it.fillingColor.value) }.toSet().size
+        )
+    }
+
+    private fun colorDistance(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Float {
+        return (abs(a.red - b.red) + abs(a.green - b.green) + abs(a.blue - b.blue)) / 3f
     }
 }
