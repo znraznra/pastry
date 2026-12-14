@@ -17,15 +17,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.game.BoosterType
 import com.example.ui.WheelPrize
-import com.example.ui.theme.FredokaFontFamily
 import com.example.ui.theme.PatisserieTheme
 import kotlin.math.PI
 import kotlin.math.cos
@@ -34,7 +28,7 @@ import kotlin.math.sin
 
 /**
  * Glossy 3D patisserie prize wheel rendered on Canvas with custom gradient wedges,
- * illuminated bezel bulbs, radial sector emblems, porcelain star hub, and dynamic clapper.
+ * illuminated bezel bulbs, text-free radial sector emblems, porcelain star hub, and dynamic clapper.
  */
 @Composable
 fun LuckyWheel(
@@ -45,7 +39,6 @@ fun LuckyWheel(
     modifier: Modifier = Modifier
 ) {
     val patisserie = PatisserieTheme.colors
-    val textMeasurer = rememberTextMeasurer()
 
     val wedgeColors = remember {
         listOf(
@@ -58,19 +51,6 @@ fun LuckyWheel(
             Color(0xFF5ECEC0),
             Color(0xFFFF96AC)
         )
-    }
-
-    val labelStyle = remember {
-        TextStyle(
-            fontFamily = FredokaFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = Color(0xFF2D1810)
-        )
-    }
-
-    val measuredLabels = remember(prizes, labelStyle, textMeasurer) {
-        prizes.map { prize -> textMeasurer.measure(prize.label, labelStyle) }
     }
 
     val pointerPath = remember { Path() }
@@ -179,25 +159,17 @@ fun LuckyWheel(
                     )
                 }
 
-                // Radially rotated sector emblem + label
+                // Radially rotated icon-only sector emblems (text-free wheel sectors)
                 for (i in prizes.indices) {
                     val prize = prizes[i]
-                    val measured = measuredLabels[i]
                     rotate(degrees = i * sweep, pivot = center) {
-                        val emblemCenter = Offset(center.x, center.y - radius * 0.72f)
+                        val emblemCenter = Offset(center.x, center.y - radius * 0.64f)
                         drawSectorEmblem(
                             prize = prize,
                             center = emblemCenter,
-                            emblemRadius = radius * 0.125f,
+                            emblemRadius = radius * 0.145f,
                             coinGold = patisserie.coinGold,
                             coinRim = patisserie.coinGoldRim
-                        )
-                        drawText(
-                            textLayoutResult = measured,
-                            topLeft = Offset(
-                                x = center.x - measured.size.width * 0.5f,
-                                y = center.y - radius * 0.54f
-                            )
                         )
                     }
                 }
@@ -331,32 +303,60 @@ private fun DrawScope.drawSectorEmblem(
 ) {
     when (prize.booster) {
         null -> {
-            // Gleaming gold coin medallion
-            drawCircle(
-                color = Color(0x36321808),
-                radius = emblemRadius,
-                center = center + Offset(0f, 2.dp.toPx())
-            )
-            drawCircle(
-                color = coinRim,
-                radius = emblemRadius,
-                center = center
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFFFFF5BA), coinGold, coinRim),
-                    center = center - Offset(emblemRadius * 0.25f, emblemRadius * 0.25f),
-                    radius = emblemRadius * 1.2f
-                ),
-                radius = emblemRadius * 0.84f,
-                center = center
-            )
-            drawCircle(
-                color = Color(0xFFFFF7CC),
-                radius = emblemRadius * 0.52f,
-                center = center,
-                style = Stroke(width = 1.5.dp.toPx())
-            )
+            if (prize.coins >= 200) {
+                // Triple-coin jackpot cluster
+                val subR = emblemRadius * 0.74f
+                val offsets = listOf(
+                    Offset(-emblemRadius * 0.44f, emblemRadius * 0.24f),
+                    Offset(emblemRadius * 0.44f, emblemRadius * 0.24f),
+                    Offset(0f, -emblemRadius * 0.28f)
+                )
+                for (off in offsets) {
+                    val c = center + off
+                    drawCircle(
+                        color = Color(0x36321808),
+                        radius = subR,
+                        center = c + Offset(0f, 1.8.dp.toPx())
+                    )
+                    drawCircle(color = coinRim, radius = subR, center = c)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFFFFF8CA), coinGold, coinRim),
+                            center = c - Offset(subR * 0.25f, subR * 0.25f),
+                            radius = subR * 1.2f
+                        ),
+                        radius = subR * 0.82f,
+                        center = c
+                    )
+                }
+            } else {
+                // Gleaming single gold coin medallion
+                drawCircle(
+                    color = Color(0x36321808),
+                    radius = emblemRadius,
+                    center = center + Offset(0f, 2.dp.toPx())
+                )
+                drawCircle(
+                    color = coinRim,
+                    radius = emblemRadius,
+                    center = center
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFFFFF5BA), coinGold, coinRim),
+                        center = center - Offset(emblemRadius * 0.25f, emblemRadius * 0.25f),
+                        radius = emblemRadius * 1.2f
+                    ),
+                    radius = emblemRadius * 0.84f,
+                    center = center
+                )
+                drawCircle(
+                    color = Color(0xFFFFF7CC),
+                    radius = emblemRadius * 0.52f,
+                    center = center,
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+            }
         }
         BoosterType.HAMMER -> {
             drawBadgeBase(center, emblemRadius, Color(0xFFE96D82))

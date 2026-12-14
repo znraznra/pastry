@@ -7,6 +7,7 @@ import com.example.game.Match6SortEngine
 import com.example.game.PastryType
 import com.example.game.PieCrustStyle
 import com.example.game.PlateState
+import com.example.game.SignatureLook
 import com.example.game.TopDecorPattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -243,16 +244,16 @@ class Match6SortEngineTest {
         val cakes = CakeFlavor.entries.filter { it.pastryType == PastryType.CAKE }
         val pies = CakeFlavor.entries.filter { it.pastryType == PastryType.PIE }
 
-        assertEquals("Should have 14 original + 25 new = 39 cakes", 39, cakes.size)
-        assertEquals("Should have 25 artisanal pies", 25, pies.size)
+        assertEquals("Should have 50 + 50 = 100 cakes", 100, cakes.size)
+        assertEquals("Should have 25 + 75 = 100 artisanal pies", 100, pies.size)
         assertTrue("Every pie should have a real-life PieCrustStyle", pies.all { it.pieCrustStyle != PieCrustStyle.NONE })
         assertTrue("No cake should use a pie crust silhouette", cakes.all { it.pieCrustStyle == PieCrustStyle.NONE })
         assertEquals("All flavor IDs must be unique", CakeFlavor.entries.size, CakeFlavor.entries.map { it.id }.toSet().size)
 
         val unlockables = CakeFlavor.entries.filter { it.unlockLevel > 1 }
         assertEquals(
-            "Every level from 2 to 61 should unlock a unique pastry",
-            (2..61).toSet(),
+            "Every level from 2 to 197 should unlock a unique pastry",
+            (2..197).toSet(),
             unlockables.map { it.unlockLevel }.toSet()
         )
     }
@@ -266,6 +267,7 @@ class Match6SortEngineTest {
                 it.pieCrustStyle,
                 it.topDecorPattern,
                 it.garnishStyle,
+                it.signatureLook,
                 it.topColor.value,
                 it.sideColor.value,
                 it.fillingColor.value
@@ -275,6 +277,15 @@ class Match6SortEngineTest {
             "Every pastry must have a unique visual signature",
             entries.size,
             signatures.toSet().size
+        )
+        assertTrue(
+            "Every pastry must have a bespoke SignatureLook (none left as STANDARD)",
+            entries.none { it.signatureLook == SignatureLook.STANDARD }
+        )
+        assertEquals(
+            "Every pastry must have a unique SignatureLook",
+            entries.size,
+            entries.map { it.signatureLook }.toSet().size
         )
 
         // Ensure no two flavors of the same silhouette look overly similar in color, and no cake & pie match palettes
